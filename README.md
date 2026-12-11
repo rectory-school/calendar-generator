@@ -2,7 +2,7 @@
 
 Builds the school-year day-rotation calendar (A/B/C… days) and prints it as PDFs.
 It's a single HTML file with no server, database or login. It replaces the `calendar_generator`
-Django app in `rectory-apps`.
+Django app in [`rectory-apps`](https://github.com/rectory-school/rectory-apps).
 
 ## Using it
 
@@ -28,7 +28,10 @@ The header shows "Changes not backed up" until you export.
 
 ## Development
 
+Needs Node 22.12+ or 24+; CI uses the version in `.nvmrc`.
+
 ```sh
+npm install
 npm run dev     # local dev server
 npm test        # unit tests, PDF smoke tests, UI smoke test
 npm run check   # svelte-check / TypeScript
@@ -55,3 +58,12 @@ Characters outside those fonts' Latin-1 range are printed as `?`.
 - Letter sizes are measured with the letter font (the Django version used the date font).
 - One-page PDFs keep the layout's fonts. The Django version reset them to the defaults.
 - The "favorites" are replaced by a color set and layout picker that remembers your last choice.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm run check` and `npm test` before opening a pull request;
+CI runs both, plus the build, on every pull request.
+
+## License
+
+[MIT](LICENSE) © 2026 Adam Peacock and The Rectory School

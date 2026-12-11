@@ -2,6 +2,19 @@
   "name": "calendar-generator",
   "private": true,
   "version": "1.0.0",
+  "description": "Builds a school-year day-rotation calendar and prints it as PDFs, in a single HTML file",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rectory-school/calendar-generator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rectory-school/calendar-generator/issues"
+  },
+  "homepage": "https://github.com/rectory-school/calendar-generator#readme",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
