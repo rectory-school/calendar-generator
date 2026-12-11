@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { defaultAppData } from "./presets";
+import { loadApp, parseImport, saveApp, serializeApp, serializeCalendar, STORAGE_KEY } from "./storage";
+import type { AppData, Calendar } from "./types";
+import { ImportError, validateCalendar, hasErrors, validateCustomRange } from "./validation";
+
+const calendar: Calendar = {
+  id: "c1",
+  title: "2026-2027",
+  startDate: "2026-09-08",
+  endDate: "2027-06-04",
+  weekdays: [true, true, true, true, true, false, false],
+  rotation: ["A", "B"],
+  skips: [{ date: "2026-11-25", endDate: "2026-11-27" }],
+  resets: [{ date: "2027-01-04", letter: "A" }],
+  labels: [{ date: "2026-11-25", label: "Thanksgiving" }],
+};
+
+function memoryStorage() {
+  const items = new Map<string, string>();
+  return {
+    getItem: (k: string) => items.get(k) ?? null,
+    setItem: (k: string, v: string) => void items.set(k, v),
+    items,
+  };
+}
+
+describe("storage", () => {
+  it("round-trips a full backup", () => {
+    const data: AppData = { ...defaultAppData(), calendars: [calendar] };
+    const parsed = parseImport(serializeApp(data));
+    expect(parsed).toEqual({ kind: "app", data });
+  });
+
+  it("round-trips a single calendar", () => {
+    expect(parseImport(serializeCalendar(calendar))).toEqual({ kind: "calendar", calendar });
+  });
+
+  it("saves and loads from storage", () => {
+    const storage = memoryStorage();
+    const data: AppData = { ...defaultAppData(), calendars: [calendar] };
+    saveApp(storage, data);
+    expect(storage.items.has(STORAGE_KEY)).toBe(true);
+    expect(loadApp(storage)).toEqual(data);
+  });
+
+  it("falls back to defaults when storage is empty or corrupt", () => {
+    expect(loadApp(memoryStorage())).toEqual(defaultAppData());
+    const storage = memoryStorage();
+    storage.setItem(STORAGE_KEY, "{nope");
+    expect(loadApp(storage)).toEqual(defaultAppData());
+  });
+
+  it("rejects bad files with readable errors", () => {
+    expect(() => parseImport("not json")).toThrow(ImportError);
+    expect(() => parseImport(JSON.stringify({ version: 2 }))).toThrow(/unsupported version 2/);
+
+    const bad = { ...defaultAppData(), calendars: [{ ...calendar, startDate: "9/8/2026" }] };
+    expect(() => parseImport(JSON.stringify(bad))).toThrow(/calendars\[0\]\.startDate/);
+
+    const badColor = defaultAppData();
+    badColor.colorSets[0].title = "red";
+    expect(() => parseImport(JSON.stringify(badColor))).toThrow(/colorSets\[0\]\.title/);
+  });
+});
+
+describe("validation", () => {
+  it("accepts a valid calendar", () => {
+    expect(hasErrors(validateCalendar(calendar))).toBe(false);
+  });
+
+  it("flags model rule violations", () => {
+    const e = validateCalendar({
+      ...calendar,
+      startDate: "2027-07-01",
+      rotation: ["A", "A", "BC"],
+    });
+    expect(e.dates).toContain("End date must be after start date");
+    expect(e.rotation).toHaveLength(2);
+  });
+
+  it("flags resets and labels that are not on the calendar", () => {
+    const e = validateCalendar({
+      ...calendar,
+      resets: [{ date: "2026-09-12", letter: "A" }, { date: "2026-09-14", letter: "Z" }],
+      labels: [{ date: "2026-09-13", label: "Sunday" }],
+    });
+    expect(e.resets[0]).toContain("Date is not a day on this calendar"); // Saturday
+    expect(e.resets[1]).toContain("Choose a day from the rotation");
+    expect(e.labels[0]).toContain("Date is not a day on this calendar");
+  });
+
+  it("flags bad skip ranges", () => {
+    const e = validateCalendar({ ...calendar, skips: [{ date: "2026-11-27", endDate: "2026-11-25" }] });
+    expect(e.skips[0]).toContain("End date must be after start date");
+  });
+
+  it("validates custom ranges like CustomCalendarForm", () => {
+    expect(validateCustomRange(calendar, "X", "2026-10-01", "2026-10-31")).toEqual([]);
+    expect(validateCustomRange(calendar, "X", "2026-10-01", "2026-10-01")).toContain(
+      "End date must be after start date",
+    );
+    expect(validateCustomRange(calendar, "X", "2027-07-01", "2027-07-31")).toContain(
+      "Start date must be before the calendar's end date",
+    );
+  });
+});

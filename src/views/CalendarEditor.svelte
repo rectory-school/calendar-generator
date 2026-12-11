@@ -1,0 +1,287 @@
+<script lang="ts">
+  import { addDays, WEEKDAY_NAMES, weekday } from "../lib/dates";
+  import { href } from "../lib/router.svelte";
+  import type { Calendar } from "../lib/types";
+  import { hasErrors, validateCalendar } from "../lib/validation";
+
+  let { calendar }: { calendar: Calendar } = $props();
+
+  const errors = $derived(validateCalendar($state.snapshot(calendar) as Calendar));
+  const invalid = $derived(hasErrors(errors));
+
+  let quickRotation = $state("");
+
+  // --- Rotation ---------------------------------------------------------
+
+  function nextLetter(): string {
+    const used = new Set(calendar.rotation);
+    for (let code = 65; code <= 90; code++) {
+      const ch = String.fromCharCode(code);
+      if (!used.has(ch)) return ch;
+    }
+    return "";
+  }
+
+  function move(i: number, delta: number) {
+    const j = i + delta;
+    if (j < 0 || j >= calendar.rotation.length) return;
+    const r = calendar.rotation;
+    [r[i], r[j]] = [r[j], r[i]];
+  }
+
+  /** Resets using a removed letter are kept; validation flags them so nothing is silently lost */
+  function removeLetter(i: number) {
+    calendar.rotation.splice(i, 1);
+  }
+
+  function applyQuickRotation() {
+    const letters = [...quickRotation.replace(/[\s,]+/g, "")];
+    if (letters.length) calendar.rotation = letters;
+    quickRotation = "";
+  }
+
+  // --- Date rows ----------------------------------------------------------
+
+  function sortByDate<T extends { date: string }>(rows: T[]) {
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /** A sensible default date for a new row: the first enabled weekday after the last row */
+  function nextDate(rows: { date: string }[]): string {
+    let d = rows.length ? addDays(rows[rows.length - 1].date, 1) : calendar.startDate;
+    for (let i = 0; i < 7 && !calendar.weekdays[weekday(d)]; i++) d = addDays(d, 1);
+    return d;
+  }
+
+  function addSkip() {
+    calendar.skips.push({ date: nextDate(calendar.skips) });
+  }
+
+  function addReset() {
+    calendar.resets.push({ date: nextDate(calendar.resets), letter: calendar.rotation[0] ?? "" });
+  }
+
+  function addLabel() {
+    calendar.labels.push({ date: nextDate(calendar.labels), label: "" });
+  }
+
+  function setSkipEnd(i: number, value: string) {
+    if (value) calendar.skips[i].endDate = value;
+    else delete calendar.skips[i].endDate;
+  }
+</script>
+
+<div class="row heading">
+  <div>
+    <h1>Edit calendar</h1>
+    <p class="muted">Changes save automatically in this browser.</p>
+  </div>
+  <a class="button primary" href={href({ name: "view", id: calendar.id })}>Done — view calendar</a>
+</div>
+
+{#if invalid}
+  <p class="notice">Some entries need attention — see the messages below.</p>
+{/if}
+
+<section class="card stack">
+  <label class="field">
+    <span>Title</span>
+    <input type="text" bind:value={calendar.title} placeholder="2026-2027" />
+  </label>
+  {#if errors.title.length}<ul class="errors">{#each errors.title as e}<li>{e}</li>{/each}</ul>{/if}
+
+  <div class="row">
+    <label class="field">
+      <span>First day</span>
+      <input type="date" bind:value={calendar.startDate} />
+    </label>
+    <label class="field">
+      <span>Last day</span>
+      <input type="date" bind:value={calendar.endDate} />
+    </label>
+  </div>
+  {#if errors.dates.length}<ul class="errors">{#each errors.dates as e}<li>{e}</li>{/each}</ul>{/if}
+
+  <div class="field">
+    <span>Days of the week with classes</span>
+    <div class="row weekdays">
+      {#each WEEKDAY_NAMES as name, i}
+        <label><input type="checkbox" bind:checked={calendar.weekdays[i]} /> {name}</label>
+      {/each}
+    </div>
+  </div>
+  {#if errors.weekdays.length}<ul class="errors">{#each errors.weekdays as e}<li>{e}</li>{/each}</ul>{/if}
+</section>
+
+<h2>Day rotation</h2>
+<section class="card">
+  <p class="muted help">The days cycle in this order. Days out of rotation don't advance it.</p>
+  <div class="row rotation">
+    {#each calendar.rotation as _, i}
+      <span class="letter-chip">
+        <button class="icon" onclick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier">‹</button>
+        <input class="letter" type="text" maxlength="1" bind:value={calendar.rotation[i]} aria-label="Rotation day {i + 1}" />
+        <button class="icon" onclick={() => move(i, 1)} disabled={i === calendar.rotation.length - 1} aria-label="Move later">›</button>
+        <button class="icon danger" onclick={() => removeLetter(i)} aria-label="Remove">✕</button>
+      </span>
+    {/each}
+    <button onclick={() => calendar.rotation.push(nextLetter())}>+ Add day</button>
+  </div>
+  <div class="row quick">
+    <input type="text" bind:value={quickRotation} placeholder="e.g. ABCDEF" aria-label="Set whole rotation" />
+    <button onclick={applyQuickRotation} disabled={!quickRotation.trim()}>Set whole rotation</button>
+  </div>
+  {#if errors.rotation.length}<ul class="errors">{#each errors.rotation as e}<li>{e}</li>{/each}</ul>{/if}
+</section>
+
+<h2>Days out of rotation</h2>
+<section class="card">
+  <p class="muted help">Holidays and breaks. Add an end date for a range; both ends are included.</p>
+  {#if calendar.skips.length}
+    <table class="data">
+      <thead><tr><th>Date</th><th>Through (optional)</th><th></th></tr></thead>
+      <tbody>
+        {#each calendar.skips as skip, i}
+          <tr>
+            <td><input type="date" bind:value={skip.date} onchange={() => sortByDate(calendar.skips)} /></td>
+            <td>
+              <input type="date" value={skip.endDate ?? ""} onchange={(e) => setSkipEnd(i, e.currentTarget.value)} />
+              {#if errors.skips[i]?.length}<ul class="errors">{#each errors.skips[i] as e}<li>{e}</li>{/each}</ul>{/if}
+            </td>
+            <td class="end"><button class="icon danger" onclick={() => calendar.skips.splice(i, 1)} aria-label="Remove">✕</button></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+  <button onclick={addSkip}>+ Add day(s) out</button>
+</section>
+
+<h2>Rotation resets</h2>
+<section class="card">
+  <p class="muted help">Force the rotation to a given day on a date, e.g. restart at “A” after winter break.</p>
+  {#if calendar.resets.length}
+    <table class="data">
+      <thead><tr><th>Date</th><th>Resets to</th><th></th></tr></thead>
+      <tbody>
+        {#each calendar.resets as reset, i}
+          <tr>
+            <td><input type="date" bind:value={reset.date} onchange={() => sortByDate(calendar.resets)} /></td>
+            <td>
+              <select bind:value={reset.letter}>
+                {#if !calendar.rotation.includes(reset.letter)}
+                  <option value={reset.letter}>{reset.letter || "—"}</option>
+                {/if}
+                {#each calendar.rotation as letter}
+                  <option value={letter}>{letter}</option>
+                {/each}
+              </select>
+              {#if errors.resets[i]?.length}<ul class="errors">{#each errors.resets[i] as e}<li>{e}</li>{/each}</ul>{/if}
+            </td>
+            <td class="end"><button class="icon danger" onclick={() => calendar.resets.splice(i, 1)} aria-label="Remove">✕</button></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+  <button onclick={addReset} disabled={!calendar.rotation.length}>+ Add reset</button>
+</section>
+
+<h2>Labels</h2>
+<section class="card">
+  <p class="muted help">Short text printed in a day's box, e.g. “No school” or “Exams”. 64 characters max.</p>
+  {#if calendar.labels.length}
+    <table class="data">
+      <thead><tr><th>Date</th><th>Label</th><th></th></tr></thead>
+      <tbody>
+        {#each calendar.labels as label, i}
+          <tr>
+            <td><input type="date" bind:value={label.date} onchange={() => sortByDate(calendar.labels)} /></td>
+            <td class="wide">
+              <input type="text" maxlength="64" bind:value={label.label} />
+              {#if errors.labels[i]?.length}<ul class="errors">{#each errors.labels[i] as e}<li>{e}</li>{/each}</ul>{/if}
+            </td>
+            <td class="end"><button class="icon danger" onclick={() => calendar.labels.splice(i, 1)} aria-label="Remove">✕</button></td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+  <button onclick={addLabel}>+ Add label</button>
+</section>
+
+<style>
+  .heading {
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .heading p {
+    margin: 0;
+  }
+
+  h2 {
+    margin-top: 1.5rem;
+  }
+
+  .help {
+    margin: 0 0 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .weekdays {
+    gap: 1rem;
+  }
+
+  .rotation {
+    gap: 0.5rem;
+  }
+
+  .letter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.2rem;
+    background: var(--bg-subtle);
+  }
+
+  .letter-chip button {
+    border: 0;
+    background: transparent;
+  }
+
+  input.letter {
+    width: 2.4rem;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .quick {
+    margin-top: 0.75rem;
+  }
+
+  .quick input {
+    width: 10rem;
+  }
+
+  table.data {
+    margin-bottom: 0.75rem;
+  }
+
+  td.wide {
+    width: 60%;
+  }
+
+  td.wide input {
+    width: 100%;
+  }
+
+  td.end {
+    text-align: right;
+    width: 1%;
+  }
+</style>
