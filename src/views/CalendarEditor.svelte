@@ -1,5 +1,6 @@
 <script lang="ts">
   import { addDays, WEEKDAY_NAMES, weekday } from "../lib/dates";
+  import { moveItem } from "../lib/reorder";
   import { href } from "../lib/router.svelte";
   import type { Calendar } from "../lib/types";
   import { hasErrors, validateCalendar } from "../lib/validation";
@@ -22,11 +23,40 @@
     return "";
   }
 
-  function move(i: number, delta: number) {
-    const j = i + delta;
-    if (j < 0 || j >= calendar.rotation.length) return;
-    const r = calendar.rotation;
-    [r[i], r[j]] = [r[j], r[i]];
+  /** Index of the chip being dragged; it moves live as it passes over other chips */
+  let dragIndex = $state<number | null>(null);
+
+  function onDragStart(e: DragEvent, i: number) {
+    dragIndex = i;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", calendar.rotation[i]);
+      const chip = (e.currentTarget as HTMLElement).closest(".letter-chip");
+      if (chip) e.dataTransfer.setDragImage(chip, 12, 16);
+    }
+  }
+
+  function onDragOver(e: DragEvent, i: number) {
+    if (dragIndex === null) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    if (i !== dragIndex) {
+      moveItem(calendar.rotation, dragIndex, i);
+      dragIndex = i;
+    }
+  }
+
+  /** Keyboard alternative to dragging: Alt+Left / Alt+Right in a letter box */
+  function onLetterKey(e: KeyboardEvent, i: number) {
+    if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const to = i + (e.key === "ArrowLeft" ? -1 : 1);
+    if (to < 0 || to >= calendar.rotation.length) return;
+    moveItem(calendar.rotation, i, to);
+    const input = e.currentTarget as HTMLElement;
+    requestAnimationFrame(() =>
+      input.closest(".rotation")?.querySelectorAll<HTMLInputElement>("input.letter")[to]?.focus(),
+    );
   }
 
   /** Resets using a removed letter are kept; validation flags them so nothing is silently lost */
@@ -115,13 +145,37 @@
 
 <h2>Day rotation</h2>
 <section class="card">
-  <p class="muted help">The days cycle in this order. Days out of rotation don't advance it.</p>
-  <div class="row rotation">
+  <p class="muted help">
+    The days cycle in this order; drag a day by its handle to reorder (or press Alt+←/→ in its box). Days out of
+    rotation don't advance it.
+  </p>
+  <div class="row rotation" role="list">
     {#each calendar.rotation as _, i}
-      <span class="letter-chip">
-        <button class="icon" onclick={() => move(i, -1)} disabled={i === 0} aria-label="Move earlier">‹</button>
-        <input class="letter" type="text" maxlength="1" bind:value={calendar.rotation[i]} aria-label="Rotation day {i + 1}" />
-        <button class="icon" onclick={() => move(i, 1)} disabled={i === calendar.rotation.length - 1} aria-label="Move later">›</button>
+      <span
+        class="letter-chip"
+        class:dragging={dragIndex === i}
+        role="listitem"
+        ondragover={(e) => onDragOver(e, i)}
+        ondrop={(e) => e.preventDefault()}
+      >
+        <span
+          class="handle"
+          draggable="true"
+          role="button"
+          tabindex="-1"
+          aria-label="Drag to reorder"
+          title="Drag to reorder"
+          ondragstart={(e) => onDragStart(e, i)}
+          ondragend={() => (dragIndex = null)}>⠿</span
+        >
+        <input
+          class="letter"
+          type="text"
+          maxlength="1"
+          bind:value={calendar.rotation[i]}
+          onkeydown={(e) => onLetterKey(e, i)}
+          aria-label="Rotation day {i + 1}"
+        />
         <button class="icon danger" onclick={() => removeLetter(i)} aria-label="Remove">✕</button>
       </span>
     {/each}
@@ -246,6 +300,23 @@
     border-radius: 8px;
     padding: 0.2rem;
     background: var(--bg-subtle);
+  }
+
+  .letter-chip.dragging {
+    opacity: 0.4;
+    border-style: dashed;
+  }
+
+  .handle {
+    cursor: grab;
+    color: var(--muted);
+    padding: 0 0.15rem 0 0.25rem;
+    font-size: 1.1rem;
+    user-select: none;
+  }
+
+  .handle:active {
+    cursor: grabbing;
   }
 
   .letter-chip button {
