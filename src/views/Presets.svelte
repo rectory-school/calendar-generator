@@ -22,6 +22,15 @@
   const toUnit = (pt: number) => Math.round((pt / UNITS[unit]) * 1000) / 1000;
   const fromUnit = (v: number) => v * UNITS[unit];
 
+  /** Ignore a blank or out-of-range entry instead of saving it, and show the current value again */
+  function setSize(input: HTMLInputElement, l: LayoutPreset, key: "width" | "height" | "margins" | "lineWidth") {
+    const inUnits = key !== "lineWidth";
+    const v = input.valueAsNumber;
+    const ok = Number.isFinite(v) && (key === "width" || key === "height" ? v > 0 : v >= 0);
+    if (ok) l[key] = inUnits ? fromUnit(v) : v;
+    else input.value = String(inUnits ? toUnit(l[key]) : l[key]);
+  }
+
   function duplicateColorSet(cs: ColorSet) {
     const copy = { ...$state.snapshot(cs), id: newId(), name: `${cs.name} (copy)` } as ColorSet;
     store.data.colorSets.push(copy);
@@ -126,19 +135,19 @@
       <div class="dims">
         <label class="field">
           <span>Width</span>
-          <input type="number" min="0" step="any" value={toUnit(l.width)} onchange={(e) => (l.width = fromUnit(+e.currentTarget.value))} />
+          <input type="number" min="0" step="any" value={toUnit(l.width)} onchange={(e) => setSize(e.currentTarget, l, "width")} />
         </label>
         <label class="field">
           <span>Height</span>
-          <input type="number" min="0" step="any" value={toUnit(l.height)} onchange={(e) => (l.height = fromUnit(+e.currentTarget.value))} />
+          <input type="number" min="0" step="any" value={toUnit(l.height)} onchange={(e) => setSize(e.currentTarget, l, "height")} />
         </label>
         <label class="field">
           <span>Margins</span>
-          <input type="number" min="0" step="any" value={toUnit(l.margins)} onchange={(e) => (l.margins = fromUnit(+e.currentTarget.value))} />
+          <input type="number" min="0" step="any" value={toUnit(l.margins)} onchange={(e) => setSize(e.currentTarget, l, "margins")} />
         </label>
         <label class="field">
           <span>Line width (pt)</span>
-          <input type="number" min="0" step="0.25" bind:value={l.lineWidth} />
+          <input type="number" min="0" step="0.25" value={l.lineWidth} onchange={(e) => setSize(e.currentTarget, l, "lineWidth")} />
         </label>
       </div>
       <div class="dims">

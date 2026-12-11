@@ -7,7 +7,8 @@ Django app in `rectory-apps`.
 ## Using it
 
 1. `npm install && npm run build`
-2. Open `dist/index.html` directly in a browser (double-click it). You can copy that one file anywhere.
+2. Open `dist/index.html` directly in a browser (double-click it). You can copy that one file anywhere; it needs
+   nothing else to run. Your calendars don't travel with it (see below).
 3. **New calendar** → set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
 4. **Done — view calendar** → download the monthly PDFs, the one-page PDF, or a single month. **Custom range…** makes a single grid
    for any date span.
@@ -15,12 +16,15 @@ Django app in `rectory-apps`.
 
 ### Your data
 
-Everything is saved in the browser's local storage, and only in that browser. **Use "Export backup"** when you're done
+Everything is saved in the browser's local storage, and only in that browser. Moving or copying the HTML file doesn't
+take your calendars with it, and depending on the browser, a copy in another folder may start empty. **Use "Export backup"** when you're done
 for the year. Next year, open the app, **Import…** the backup, **Duplicate** last year's calendar and edit it.
 The header shows "Changes not backed up" until you export.
 
 - A full backup file replaces everything on import (you're asked first).
 - A single calendar exported from the list is added alongside your existing calendars.
+- If saved data can't be read (for example, it was saved by a newer version of the app), the app starts empty but
+  keeps the data aside and shows a banner to download it.
 
 ## Development
 

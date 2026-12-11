@@ -1,7 +1,7 @@
 /** Validation rules, from the Django model clean() methods and CustomCalendarForm */
 
 import { diffDays, isIsoDate } from "./dates";
-import { getDateLetterMap } from "./rotation";
+import { getDateLetterMap, MAX_RANGE_DAYS } from "./rotation";
 import { STANDARD_FONTS, type AppData, type Calendar, type IsoDate } from "./types";
 
 export interface CalendarErrors {
@@ -51,6 +51,9 @@ export function validateCalendar(cal: Calendar): CalendarErrors {
   const datesOk = isIsoDate(cal.startDate) && isIsoDate(cal.endDate);
   if (!datesOk) e.dates.push("Start and end dates are required");
   else if (cal.startDate > cal.endDate) e.dates.push("End date must be after start date");
+  else if (diffDays(cal.startDate, cal.endDate) > MAX_RANGE_DAYS) {
+    e.dates.push("A calendar can be at most 10 years long");
+  }
 
   if (!cal.weekdays.some(Boolean)) e.weekdays.push("Choose at least one day of the week");
 
@@ -60,8 +63,10 @@ export function validateCalendar(cal: Calendar): CalendarErrors {
   const rotationDupes = duplicates(cal.rotation);
   if (rotationDupes.size) e.rotation.push(`Repeated rotation days: ${[...rotationDupes].join(", ")}`);
 
-  // Dates that are actually on the calendar (in range, on an enabled weekday)
-  const onCalendar = datesOk ? getDateLetterMap(cal) : new Map<IsoDate, string | null>();
+  // Dates that are actually on the calendar (in range, on an enabled weekday). Rows aren't
+  // checked against them while the calendar's own dates are wrong.
+  const datesValid = e.dates.length === 0;
+  const onCalendar = datesValid ? getDateLetterMap(cal) : new Map<IsoDate, string | null>();
 
   const skipDupes = duplicates(cal.skips.map((s) => s.date));
   cal.skips.forEach((s, i) => {
@@ -75,7 +80,7 @@ export function validateCalendar(cal: Calendar): CalendarErrors {
   const resetDupes = duplicates(cal.resets.map((r) => r.date));
   cal.resets.forEach((r, i) => {
     if (!isIsoDate(r.date)) e.resets[i].push("Date is required");
-    else if (datesOk && !onCalendar.has(r.date)) e.resets[i].push("Date is not a day on this calendar");
+    else if (datesValid && !onCalendar.has(r.date)) e.resets[i].push("Date is not a day on this calendar");
     if (!cal.rotation.includes(r.letter)) e.resets[i].push("Choose a day from the rotation");
     if (resetDupes.has(r.date)) e.resets[i].push("Another reset is on this date");
   });
@@ -83,7 +88,7 @@ export function validateCalendar(cal: Calendar): CalendarErrors {
   const labelDupes = duplicates(cal.labels.map((l) => l.date));
   cal.labels.forEach((l, i) => {
     if (!isIsoDate(l.date)) e.labels[i].push("Date is required");
-    else if (datesOk && !onCalendar.has(l.date)) e.labels[i].push("Date is not a day on this calendar");
+    else if (datesValid && !onCalendar.has(l.date)) e.labels[i].push("Date is not a day on this calendar");
     if (!l.label.trim()) e.labels[i].push("Label is required");
     if (l.label.length > 64) e.labels[i].push("Label must be 64 characters or fewer");
     if (labelDupes.has(l.date)) e.labels[i].push("Another label is on this date");
@@ -103,6 +108,7 @@ export function validateCustomRange(cal: Calendar, title: string, start: IsoDate
   if (start > cal.endDate) errors.push("Start date must be before the calendar's end date");
   if (end < cal.startDate) errors.push("End date must be after the calendar's start date");
   if (diffDays(start, end) < 1) errors.push("End date must be after start date");
+  else if (diffDays(start, end) > MAX_RANGE_DAYS) errors.push("A range can be at most 10 years long");
   return errors;
 }
 
@@ -125,6 +131,9 @@ function req(cond: boolean, path: string, msg: string): void {
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isHex = (v: unknown) => isStr(v) && /^#[0-9a-f]{6}$/i.test(v);
+/** Saved calendars may hold a date the user has cleared and not yet re-entered */
+const isDateOrBlank = (v: unknown) => v === "" || isIsoDate(v);
+const DATE_MSG = "must be a YYYY-MM-DD date or blank";
 const isFont = (v: unknown) => isStr(v) && (STANDARD_FONTS as readonly string[]).includes(v);
 
 export function assertCalendar(c: unknown, path: string): asserts c is Calendar {
@@ -132,8 +141,8 @@ export function assertCalendar(c: unknown, path: string): asserts c is Calendar 
   const o = c as Obj;
   req(isStr(o.id), `${path}.id`, "must be a string");
   req(isStr(o.title), `${path}.title`, "must be a string");
-  req(isIsoDate(o.startDate), `${path}.startDate`, "must be a YYYY-MM-DD date");
-  req(isIsoDate(o.endDate), `${path}.endDate`, "must be a YYYY-MM-DD date");
+  req(isDateOrBlank(o.startDate), `${path}.startDate`, DATE_MSG);
+  req(isDateOrBlank(o.endDate), `${path}.endDate`, DATE_MSG);
   req(
     Array.isArray(o.weekdays) && o.weekdays.length === 7 && o.weekdays.every((w) => typeof w === "boolean"),
     `${path}.weekdays`,
@@ -144,22 +153,22 @@ export function assertCalendar(c: unknown, path: string): asserts c is Calendar 
   req(Array.isArray(o.skips), `${path}.skips`, "must be a list");
   (o.skips as unknown[]).forEach((s, i) => {
     const p = `${path}.skips[${i}]`;
-    req(isObj(s) && isIsoDate(s.date), `${p}.date`, "must be a YYYY-MM-DD date");
+    req(isObj(s) && isDateOrBlank(s.date), `${p}.date`, DATE_MSG);
     const end = (s as Obj).endDate;
-    req(end === undefined || end === null || isIsoDate(end), `${p}.endDate`, "must be a YYYY-MM-DD date");
+    req(end === undefined || end === null || isDateOrBlank(end), `${p}.endDate`, DATE_MSG);
   });
 
   req(Array.isArray(o.resets), `${path}.resets`, "must be a list");
   (o.resets as unknown[]).forEach((r, i) => {
     const p = `${path}.resets[${i}]`;
-    req(isObj(r) && isIsoDate(r.date), `${p}.date`, "must be a YYYY-MM-DD date");
+    req(isObj(r) && isDateOrBlank(r.date), `${p}.date`, DATE_MSG);
     req(isStr((r as Obj).letter), `${p}.letter`, "must be a string");
   });
 
   req(Array.isArray(o.labels), `${path}.labels`, "must be a list");
   (o.labels as unknown[]).forEach((l, i) => {
     const p = `${path}.labels[${i}]`;
-    req(isObj(l) && isIsoDate(l.date), `${p}.date`, "must be a YYYY-MM-DD date");
+    req(isObj(l) && isDateOrBlank(l.date), `${p}.date`, DATE_MSG);
     req(isStr((l as Obj).label), `${p}.label`, "must be a string");
   });
 }

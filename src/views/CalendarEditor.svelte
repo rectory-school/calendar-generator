@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { addDays, WEEKDAY_NAMES, weekday } from "../lib/dates";
+  import { addDays, isIsoDate, WEEKDAY_NAMES, weekday } from "../lib/dates";
   import { moveItem } from "../lib/reorder";
   import { href } from "../lib/router.svelte";
   import type { Calendar } from "../lib/types";
@@ -72,13 +72,22 @@
 
   // --- Date rows ----------------------------------------------------------
 
-  function sortByDate<T extends { date: string }>(rows: T[]) {
+  /**
+   * Sort a table's rows by date once focus leaves the table. Sorting while a row is being edited
+   * would move its data under the cursor: browsers update a date box on each typed part, and the
+   * rows aren't keyed, so the next keystroke would land in a different row.
+   */
+  function sortOnLeave<T extends { date: string }>(e: FocusEvent, rows: T[]) {
+    const next = e.relatedTarget;
+    if (next instanceof Node && (e.currentTarget as HTMLElement).contains(next)) return;
     rows.sort((a, b) => a.date.localeCompare(b.date));
   }
 
   /** A sensible default date for a new row: the first enabled weekday after the last row */
   function nextDate(rows: { date: string }[]): string {
-    let d = rows.length ? addDays(rows[rows.length - 1].date, 1) : calendar.startDate;
+    const last = rows.length ? rows[rows.length - 1].date : "";
+    let d = isIsoDate(last) ? addDays(last, 1) : calendar.startDate;
+    if (!isIsoDate(d)) return "";
     for (let i = 0; i < 7 && !calendar.weekdays[weekday(d)]; i++) d = addDays(d, 1);
     return d;
   }
@@ -194,10 +203,10 @@
   {#if calendar.skips.length}
     <table class="data">
       <thead><tr><th>Date</th><th>Through (optional)</th><th></th></tr></thead>
-      <tbody>
+      <tbody onfocusout={(e) => sortOnLeave(e, calendar.skips)}>
         {#each calendar.skips as skip, i}
           <tr>
-            <td><input type="date" bind:value={skip.date} onchange={() => sortByDate(calendar.skips)} /></td>
+            <td><input type="date" bind:value={skip.date} /></td>
             <td>
               <input type="date" value={skip.endDate ?? ""} onchange={(e) => setSkipEnd(i, e.currentTarget.value)} />
               {#if errors.skips[i]?.length}<ul class="errors">{#each errors.skips[i] as e}<li>{e}</li>{/each}</ul>{/if}
@@ -217,10 +226,10 @@
   {#if calendar.resets.length}
     <table class="data">
       <thead><tr><th>Date</th><th>Resets to</th><th></th></tr></thead>
-      <tbody>
+      <tbody onfocusout={(e) => sortOnLeave(e, calendar.resets)}>
         {#each calendar.resets as reset, i}
           <tr>
-            <td><input type="date" bind:value={reset.date} onchange={() => sortByDate(calendar.resets)} /></td>
+            <td><input type="date" bind:value={reset.date} /></td>
             <td>
               <select bind:value={reset.letter}>
                 {#if !calendar.rotation.includes(reset.letter)}
@@ -247,10 +256,10 @@
   {#if calendar.labels.length}
     <table class="data">
       <thead><tr><th>Date</th><th>Label</th><th></th></tr></thead>
-      <tbody>
+      <tbody onfocusout={(e) => sortOnLeave(e, calendar.labels)}>
         {#each calendar.labels as label, i}
           <tr>
-            <td><input type="date" bind:value={label.date} onchange={() => sortByDate(calendar.labels)} /></td>
+            <td><input type="date" bind:value={label.date} /></td>
             <td class="wide">
               <input type="text" maxlength="64" bind:value={label.label} />
               {#if errors.labels[i]?.length}<ul class="errors">{#each errors.labels[i] as e}<li>{e}</li>{/each}</ul>{/if}

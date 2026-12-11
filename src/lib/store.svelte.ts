@@ -6,29 +6,75 @@ import {
   copyCalendar,
   downloadText,
   EXPORTED_KEY,
+  listRecovered,
   loadApp,
   parseImport,
   saveApp,
   serializeApp,
   serializeCalendar,
+  type RecoveredData,
 } from "./storage";
 import { newId, type AppData, type Calendar, type ColorSet, type LayoutPreset } from "./types";
 
+const loaded = loadApp(localStorage);
+
 class AppStore {
-  data = $state<AppData>(loadApp(localStorage));
+  data = $state<AppData>(loaded.data);
+
+  /** Saved data that couldn't be read, set aside so the user can download it */
+  recovered = $state<RecoveredData[]>(listRecovered(localStorage));
+
+  /** Why the saved data couldn't be read this time, if it couldn't */
+  loadError = loaded.unreadable?.error ?? null;
+
+  /**
+   * Off when unreadable data couldn't be set aside: saving would destroy the only copy.
+   * Discarding that copy turns saving back on.
+   */
+  canSave = $state(!loaded.unreadable || loaded.unreadable.savedAs !== null);
+
+  /** Why the last save to this browser failed (e.g. storage is full), or null if it worked */
+  saveError = $state<string | null>(null);
+
   lastExported = $state<string | null>(localStorage.getItem(EXPORTED_KEY));
 
   /** True when the data has changed since the last full export */
   unexported = $derived(JSON.stringify(this.data) !== this.lastExported);
 
   constructor() {
+    if (loaded.unreadable && loaded.unreadable.savedAs === null) {
+      this.recovered.push({ key: null, text: loaded.unreadable.text, when: new Date().toISOString() });
+    }
+
+    // Saves are batched for 300ms, and sent at once when the page is closed or hidden
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: AppData | null = null;
+    const flush = () => {
+      clearTimeout(timer);
+      if (!pending) return;
+      const data = pending;
+      pending = null;
+      try {
+        saveApp(localStorage, data);
+        this.saveError = null;
+      } catch (err) {
+        console.error("Could not save", err);
+        this.saveError = (err as Error).message || String(err);
+      }
+    };
+
     $effect.root(() => {
       $effect(() => {
         const snapshot = $state.snapshot(this.data) as AppData;
+        if (!this.canSave) return;
+        pending = snapshot;
         clearTimeout(timer);
-        timer = setTimeout(() => saveApp(localStorage, snapshot), 300);
+        timer = setTimeout(flush, 300);
       });
+    });
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flush();
     });
 
     // Ask the browser not to evict our storage
@@ -111,6 +157,16 @@ class AppStore {
     localStorage.setItem(EXPORTED_KEY, marker);
     this.lastExported = marker;
     return `Imported ${parsed.data.calendars.length} calendar(s) and presets`;
+  }
+
+  downloadRecovered(r: RecoveredData): void {
+    downloadText(`calendar-generator-unreadable-${r.when.slice(0, 10)}.json`, r.text);
+  }
+
+  discardRecovered(r: RecoveredData): void {
+    if (r.key) localStorage.removeItem(r.key);
+    else this.canSave = true;
+    this.recovered = this.recovered.filter((x) => x !== r);
   }
 
   restoreDefaultPresets(): void {

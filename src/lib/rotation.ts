@@ -1,12 +1,18 @@
 /** Day rotation logic, ported from calendar_generator/models.py (Calendar / SkipDate) */
 
-import { addDays, diffDays, eachDay, weekday } from "./dates";
+import { addDays, diffDays, eachDay, isIsoDate, weekday } from "./dates";
 import type { Calendar, IsoDate, SkipRange } from "./types";
+
+/*
+ * Saved calendars can hold rows that are still being edited, e.g. a cleared date (""). Those rows
+ * are left out here, so every view keeps working while the editor flags them.
+ */
 
 /** SkipDate.get_all_days: every date in the (inclusive) skip range */
 export function skipRangeDays(skip: SkipRange): IsoDate[] {
+  if (!isIsoDate(skip.date)) return [];
   let total = 1;
-  if (skip.endDate) total = diffDays(skip.date, skip.endDate) + 1;
+  if (skip.endDate && isIsoDate(skip.endDate)) total = diffDays(skip.date, skip.endDate) + 1;
 
   const out: IsoDate[] = [];
   for (let i = 0; i < total; i++) out.push(addDays(skip.date, i));
@@ -26,14 +32,21 @@ export function getSkipDates(cal: Calendar): Set<IsoDate> {
 export function getResetMap(cal: Calendar): Map<IsoDate, string> {
   const out = new Map<IsoDate, string>();
   for (const reset of cal.resets) {
-    if (cal.rotation.includes(reset.letter)) out.set(reset.date, reset.letter);
+    if (isIsoDate(reset.date) && cal.rotation.includes(reset.letter)) out.set(reset.date, reset.letter);
   }
   return out;
 }
 
+/**
+ * The longest calendar or custom range, in days. Typing a year one digit at a time passes through
+ * years like 0002, and working out ~2,000 years of days on each keystroke freezes the page.
+ */
+export const MAX_RANGE_DAYS = 10 * 366;
+
 /** Calendar.get_all_days: every date in range that falls on an enabled weekday, skipped or not */
 export function getAllDays(cal: Calendar): IsoDate[] {
-  if (cal.startDate > cal.endDate) return [];
+  if (!isIsoDate(cal.startDate) || !isIsoDate(cal.endDate) || cal.startDate > cal.endDate) return [];
+  if (diffDays(cal.startDate, cal.endDate) > MAX_RANGE_DAYS) return [];
   return eachDay(cal.startDate, cal.endDate).filter((d) => cal.weekdays[weekday(d)]);
 }
 
@@ -78,6 +91,6 @@ export function getDateLetterMap(cal: Calendar): Map<IsoDate, string | null> {
 /** Calendar.get_arbitrary_labels */
 export function getLabelMap(cal: Calendar): Map<IsoDate, string> {
   const out = new Map<IsoDate, string>();
-  for (const l of cal.labels) out.set(l.date, l.label);
+  for (const l of cal.labels) if (isIsoDate(l.date)) out.set(l.date, l.label);
   return out;
 }

@@ -45,10 +45,17 @@ export function isIsoDate(value: unknown): value is IsoDate {
   return mo >= 1 && mo <= 12 && d >= 1 && d <= daysInMonth(y, mo);
 }
 
+/** Like Date.UTC, but years 0-99 stay as they are instead of becoming 1900-1999 */
+function utcMs(year: number, month: number, day: number): number {
+  const d = new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
+  return d.getTime();
+}
+
 export function toUtcMs(date: IsoDate): number {
   const m = ISO_RE.exec(date);
   if (!m) throw new Error(`Invalid date: ${date}`);
-  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return utcMs(Number(m[1]), Number(m[2]), Number(m[3]));
 }
 
 export function fromUtcMs(ms: number): IsoDate {
@@ -81,7 +88,8 @@ export function weekday(date: IsoDate): number {
 }
 
 export function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  // Day 0 of the next month is the last day of this one
+  return new Date(utcMs(year, month + 1, 0)).getUTCDate();
 }
 
 /** Inclusive list of every date from start to end */
@@ -108,8 +116,9 @@ export function shortDate(date: IsoDate): string {
   return `${MONTH_ABBR[month - 1]} ${String(day).padStart(2, "0")}, ${year}`;
 }
 
-/** Friendly display, e.g. "Mon, Sep 7, 2026" */
+/** Friendly display, e.g. "Mon, Sep 7, 2026" ("no date" for a blank or invalid one) */
 export function displayDate(date: IsoDate): string {
+  if (!isIsoDate(date)) return "no date";
   const { year, month, day } = parts(date);
   return `${WEEKDAY_NAMES[weekday(date)].slice(0, 3)}, ${MONTH_ABBR[month - 1]} ${day}, ${year}`;
 }

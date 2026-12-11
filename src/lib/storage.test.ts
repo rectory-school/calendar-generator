@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { defaultAppData } from "./presets";
-import { loadApp, parseImport, saveApp, serializeApp, serializeCalendar, STORAGE_KEY } from "./storage";
+import { getDateLetterMap } from "./rotation";
+import {
+  listRecovered,
+  loadApp,
+  parseImport,
+  RECOVERY_PREFIX,
+  saveApp,
+  serializeApp,
+  serializeCalendar,
+  STORAGE_KEY,
+} from "./storage";
 import type { AppData, Calendar } from "./types";
 import { ImportError, validateCalendar, hasErrors, validateCustomRange } from "./validation";
 
@@ -21,6 +31,10 @@ function memoryStorage() {
   return {
     getItem: (k: string) => items.get(k) ?? null,
     setItem: (k: string, v: string) => void items.set(k, v),
+    get length() {
+      return items.size;
+    },
+    key: (i: number) => [...items.keys()][i] ?? null,
     items,
   };
 }
@@ -41,14 +55,64 @@ describe("storage", () => {
     const data: AppData = { ...defaultAppData(), calendars: [calendar] };
     saveApp(storage, data);
     expect(storage.items.has(STORAGE_KEY)).toBe(true);
-    expect(loadApp(storage)).toEqual(data);
+    expect(loadApp(storage)).toEqual({ data });
   });
 
-  it("falls back to defaults when storage is empty or corrupt", () => {
-    expect(loadApp(memoryStorage())).toEqual(defaultAppData());
+  it("falls back to defaults when storage is empty", () => {
+    expect(loadApp(memoryStorage())).toEqual({ data: defaultAppData() });
+  });
+
+  it("sets unreadable data aside before falling back to defaults", () => {
     const storage = memoryStorage();
     storage.setItem(STORAGE_KEY, "{nope");
-    expect(loadApp(storage)).toEqual(defaultAppData());
+    const result = loadApp(storage, new Date("2026-12-11T10:00:00Z"));
+
+    expect(result.data).toEqual(defaultAppData());
+    expect(result.unreadable).toEqual({
+      text: "{nope",
+      error: "This file is not valid JSON",
+      savedAs: `${RECOVERY_PREFIX}2026-12-11T10:00:00.000Z`,
+    });
+    expect(listRecovered(storage)).toEqual([
+      { key: `${RECOVERY_PREFIX}2026-12-11T10:00:00.000Z`, text: "{nope", when: "2026-12-11T10:00:00.000Z" },
+    ]);
+  });
+
+  it("reports when unreadable data can't be set aside", () => {
+    const storage = memoryStorage();
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: 2 }));
+    storage.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    expect(loadApp(storage).unreadable?.savedAs).toBeNull();
+  });
+
+  it("keeps calendars with dates the user has cleared", () => {
+    const storage = memoryStorage();
+    const blank: Calendar = {
+      ...calendar,
+      startDate: "",
+      skips: [{ date: "" }, { date: "2026-12-21", endDate: "" }],
+      resets: [{ date: "", letter: "A" }],
+      labels: [{ date: "", label: "Later" }],
+    };
+    saveApp(storage, { ...defaultAppData(), calendars: [blank] });
+
+    const result = loadApp(storage);
+    expect(result.unreadable).toBeUndefined();
+    expect(result.data.calendars[0]).toEqual({ ...blank, skips: [{ date: "" }, { date: "2026-12-21" }] });
+  });
+
+  it("repairs a layout size saved blank by an earlier build", () => {
+    const storage = memoryStorage();
+    const data = { ...defaultAppData(), calendars: [calendar] };
+    (data.layouts[0] as unknown as Record<string, unknown>).lineWidth = null;
+    saveApp(storage, data);
+
+    const result = loadApp(storage);
+    expect(result.unreadable).toBeUndefined();
+    expect(result.data.calendars).toEqual([calendar]);
+    expect(result.data.layouts[0].lineWidth).toBe(1);
   });
 
   it("rejects bad files with readable errors", () => {
@@ -88,6 +152,35 @@ describe("validation", () => {
     expect(e.resets[0]).toContain("Date is not a day on this calendar"); // Saturday
     expect(e.resets[1]).toContain("Choose a day from the rotation");
     expect(e.labels[0]).toContain("Date is not a day on this calendar");
+  });
+
+  it("flags blank dates without failing", () => {
+    const blank: Calendar = {
+      ...calendar,
+      skips: [{ date: "" }],
+      resets: [{ date: "", letter: "A" }],
+      labels: [{ date: "", label: "X" }],
+    };
+    const e = validateCalendar(blank);
+    expect(e.skips[0]).toContain("Date is required");
+    expect(e.resets[0]).toContain("Date is required");
+    expect(e.labels[0]).toContain("Date is required");
+    expect(validateCalendar({ ...calendar, endDate: "" }).dates).toContain("Start and end dates are required");
+
+    // Blank rows are left out of the rotation rather than breaking it
+    expect(getDateLetterMap(blank)).toEqual(getDateLetterMap({ ...calendar, skips: [], resets: [], labels: [] }));
+    expect(getDateLetterMap({ ...calendar, startDate: "" }).size).toBe(0);
+  });
+
+  it("refuses calendars and ranges over 10 years long", () => {
+    const long = { ...calendar, startDate: "0202-09-01" };
+    expect(validateCalendar(long).dates).toContain("A calendar can be at most 10 years long");
+    expect(getDateLetterMap(long).size).toBe(0);
+    // Rows aren't flagged as off the calendar while the calendar's dates are wrong
+    expect(validateCalendar(long).resets[0]).toEqual([]);
+    expect(validateCustomRange(calendar, "X", "0202-09-01", "2026-10-01")).toContain(
+      "A range can be at most 10 years long",
+    );
   });
 
   it("flags bad skip ranges", () => {

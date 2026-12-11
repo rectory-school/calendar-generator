@@ -64,6 +64,39 @@
   </div>
 {/if}
 
+{#if store.saveError}
+  <div class="flash error noprint" role="alert">
+    <div>
+      <strong>Your latest changes couldn't be saved in this browser</strong>
+      <span class="detail">({store.saveError})</span>. Use <strong>Export backup</strong> now so they aren't lost.
+    </div>
+  </div>
+{/if}
+
+{#each store.recovered as r}
+  <div class="flash error recovered noprint" role="alert">
+    <div>
+      {#if r.key}
+        <strong>Saved data from {new Date(r.when).toLocaleString()} couldn't be read.</strong>
+        A copy is kept in this browser.
+      {:else}
+        <strong>Saved data couldn't be read, and there wasn't room to keep a copy.</strong>
+        Nothing will be saved until you download or discard it.
+      {/if}
+      {#if store.loadError}<span class="detail">({store.loadError})</span>{/if}
+      Download it and try <strong>Import…</strong>, or keep it to send for help.
+    </div>
+    <span class="row">
+      <button onclick={() => store.downloadRecovered(r)}>Download</button>
+      <button
+        class="danger"
+        onclick={() => confirm("Delete this copy of the unreadable data? Download it first if you might need it.") && store.discardRecovered(r)}
+        >Discard</button
+      >
+    </span>
+  </div>
+{/each}
+
 <main>
   {#if route.name === "list"}
     <CalendarList />
@@ -147,5 +180,9 @@
   .flash.error {
     background: #fde8e8;
     color: var(--danger);
+  }
+
+  .detail {
+    font-size: 0.85rem;
   }
 </style>

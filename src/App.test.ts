@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/** Loads the app fresh, so its store reads localStorage again like a page reload */
+// Svelte is loaded with the app, so both come from the same fresh module graph
+let svelte: typeof import("svelte");
+const flushSync = () => svelte.flushSync();
+const unmount = (app: Record<string, unknown>) => svelte.unmount(app);
 
 async function render() {
+  vi.resetModules();
+  svelte = await import("svelte");
+  const { mount } = svelte;
   const { default: App } = await import("./App.svelte");
   const target = document.createElement("div");
   document.body.appendChild(target);
@@ -75,5 +83,108 @@ describe("App (smoke)", () => {
     await go("#/");
     expect(target.querySelectorAll("tbody tr").length).toBe(1);
     expect(target.textContent).toContain("Changes not backed up");
+  });
+
+  it("keeps calendars when a field is cleared and the page is reloaded", async () => {
+    vi.useFakeTimers();
+    try {
+      const { target } = ctx;
+      button(target, "New calendar").click();
+      flushSync();
+      await go(location.hash);
+
+      const start = target.querySelector<HTMLInputElement>('input[type="date"]')!;
+      start.value = "";
+      start.dispatchEvent(new Event("input"));
+      flushSync();
+      expect(target.textContent).toContain("Start and end dates are required");
+
+      await go("#/");
+      expect(target.textContent).toContain("no date");
+      vi.advanceTimersByTime(1000); // autosave
+    } finally {
+      vi.useRealTimers();
+    }
+
+    unmount(ctx.app);
+    ctx.target.remove();
+    ctx = await render();
+    expect(ctx.target.querySelectorAll("tbody tr").length).toBe(1);
+    expect(ctx.target.textContent).not.toContain("couldn't be read");
+  });
+
+  it("sets unreadable saved data aside and offers it for download", async () => {
+    unmount(ctx.app);
+    ctx.target.remove();
+    localStorage.setItem("calendar-generator", '{"version": 99}');
+    ctx = await render();
+
+    expect(ctx.target.textContent).toContain("couldn't be read");
+    expect(ctx.target.textContent).toContain("unsupported version 99");
+    const kept = Object.keys(localStorage).filter((k) => k.startsWith("calendar-generator:unreadable:"));
+    expect(kept.map((k) => localStorage.getItem(k))).toEqual(['{"version": 99}']);
+  });
+
+  it("saves at once when the page is hidden, and reports a failed save", async () => {
+    const { target } = ctx;
+    button(target, "New calendar").click();
+    flushSync();
+
+    await go(location.hash);
+    const title = target.querySelector<HTMLInputElement>('input[type="text"]')!;
+    title.value = "Saved now";
+    title.dispatchEvent(new Event("input"));
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(localStorage.getItem("calendar-generator")).toContain("Saved now");
+
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    try {
+      title.value = "Too big";
+      title.dispatchEvent(new Event("input"));
+      flushSync();
+      window.dispatchEvent(new Event("pagehide"));
+      flushSync();
+      expect(target.textContent).toContain("couldn't be saved in this browser");
+    } finally {
+      setItem.mockRestore();
+    }
+
+    title.value = "Fits again";
+    title.dispatchEvent(new Event("input"));
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    flushSync();
+    expect(target.textContent).not.toContain("couldn't be saved in this browser");
+  });
+
+  it("sorts date rows only once focus leaves the table", async () => {
+    const { target } = ctx;
+    button(target, "New calendar").click();
+    flushSync();
+    await go(location.hash);
+    button(target, "+ Add day(s) out").click();
+    button(target, "+ Add day(s) out").click();
+    flushSync();
+
+    const tbody = target.querySelector("table.data tbody")!;
+    const starts = () => [...tbody.querySelectorAll<HTMLInputElement>("tr td:first-child input")];
+    const [first, second] = starts();
+    const secondDate = second.value;
+
+    // Typing a later date into the first row: it stays put while focus is in the table
+    first.value = "2027-05-03";
+    first.dispatchEvent(new Event("input"));
+    first.dispatchEvent(new Event("change"));
+    first.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: second }));
+    flushSync();
+    expect(starts().map((i) => i.value)).toEqual(["2027-05-03", secondDate]);
+
+    // Leaving the table sorts it
+    second.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    flushSync();
+    expect(starts().map((i) => i.value)).toEqual([secondDate, "2027-05-03"]);
   });
 });

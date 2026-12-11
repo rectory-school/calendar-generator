@@ -17,8 +17,23 @@ export type ParsedImport =
   | { kind: "app"; data: AppData }
   | { kind: "calendar"; calendar: Calendar };
 
-/** Older files would be upgraded here; there is only version 1 so far */
+export const RECOVERY_PREFIX = "calendar-generator:unreadable:";
+
+/** Used for a layout size that was saved blank */
+const LAYOUT_NUMBER_DEFAULTS = { width: 11 * 72, height: 8.5 * 72, margins: 0, lineWidth: 1 } as const;
+
+/** Upgrades and repairs before validation. There is only version 1 so far. */
 function migrate(raw: unknown): unknown {
+  // Earlier builds saved a cleared number box as null
+  const layouts = (raw as { layouts?: unknown } | null)?.layouts;
+  if (Array.isArray(layouts)) {
+    for (const l of layouts) {
+      if (typeof l !== "object" || l === null) continue;
+      for (const [key, fallback] of Object.entries(LAYOUT_NUMBER_DEFAULTS)) {
+        if ((l as Record<string, unknown>)[key] === null) (l as Record<string, unknown>)[key] = fallback;
+      }
+    }
+  }
   return raw;
 }
 
@@ -59,17 +74,63 @@ function normalizeCalendar(c: Calendar): Calendar {
   };
 }
 
-/** Load from storage, falling back to defaults if missing or unreadable */
-export function loadApp(storage: Pick<Storage, "getItem">): AppData {
+export interface LoadResult {
+  data: AppData;
+  /** Set when there was saved data that couldn't be read */
+  unreadable?: {
+    text: string;
+    error: string;
+    /** The key the text was copied to, or null if it couldn't be copied (e.g. storage is full) */
+    savedAs: string | null;
+  };
+}
+
+/**
+ * Load from storage, falling back to defaults if missing or unreadable. Unreadable data is
+ * copied to its own key first, because the app saves over the main key straight away.
+ */
+export function loadApp(storage: Pick<Storage, "getItem" | "setItem">, now = new Date()): LoadResult {
   const text = storage.getItem(STORAGE_KEY);
-  if (!text) return defaultAppData();
+  if (!text) return { data: defaultAppData() };
+
+  let error: string;
   try {
     const parsed = parseImport(text);
-    if (parsed.kind === "app") return parsed.data;
+    if (parsed.kind === "app") return { data: parsed.data };
+    error = "it holds a single calendar, not a full backup";
   } catch (err) {
-    console.error("Saved data could not be read; starting fresh", err);
+    error = (err as Error).message;
   }
-  return defaultAppData();
+  console.error("Saved data could not be read:", error);
+
+  let savedAs: string | null = RECOVERY_PREFIX + now.toISOString();
+  try {
+    storage.setItem(savedAs, text);
+  } catch (err) {
+    console.error("Unreadable data could not be copied aside", err);
+    savedAs = null;
+  }
+  return { data: defaultAppData(), unreadable: { text, error, savedAs } };
+}
+
+export interface RecoveredData {
+  /** null when it is only held in memory */
+  key: string | null;
+  text: string;
+  /** When it was set aside, as an ISO timestamp */
+  when: string;
+}
+
+/** Unreadable data that earlier loads set aside, oldest first */
+export function listRecovered(storage: Pick<Storage, "length" | "key" | "getItem">): RecoveredData[] {
+  const out: RecoveredData[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (!key?.startsWith(RECOVERY_PREFIX)) continue;
+    const text = storage.getItem(key);
+    if (text !== null) out.push({ key, text, when: key.slice(RECOVERY_PREFIX.length) });
+  }
+  return out.sort((a, b) => a.when.localeCompare(b.when));
 }
 
 export function saveApp(storage: Pick<Storage, "setItem">, data: AppData): void {
