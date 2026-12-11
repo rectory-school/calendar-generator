@@ -55,6 +55,11 @@ describe("PDF documents", () => {
   const bw = defaultColorSets()[0];
   const letter = defaultLayouts()[0];
 
+  it("draws header dividers", async () => {
+    const result = await allMonthsPdf(fixture, { ...bw, divideHeader: true, line: "#db7734" }, letter);
+    expect(await pageCount(result.bytes)).toBe(MONTHS);
+  });
+
   it("draws a calendar with no rotation", async () => {
     const result = await allMonthsPdf({ ...fixture, rotation: [], resets: [] }, bw, letter);
     expect(await pageCount(result.bytes)).toBe(MONTHS);

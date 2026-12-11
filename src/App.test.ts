@@ -77,7 +77,7 @@ describe("App (smoke)", () => {
 
     await go("#/presets");
     const names = [...target.querySelectorAll<HTMLInputElement>("input.name")].map((i) => i.value);
-    expect(names).toContain("Rectory Colors");
+    expect(names).toContain("Black and White");
     expect(names).toContain("A4 Portrait (Embedded)");
 
     await go("#/");

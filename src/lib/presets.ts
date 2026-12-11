@@ -1,4 +1,4 @@
-/** Built-in presets, from migrations 0010_presets, 0017_new_presets and 0019_fix_medium_blue */
+/** Built-in presets, from the Django app's preset migrations (only the color set still in use) */
 
 import type { AppData, ColorSet, LayoutPreset } from "./types";
 
@@ -9,9 +9,6 @@ export const COLORS = {
   Black: "#000000",
   White: "#ffffff",
   "Dark Gray": "#a9a9a9",
-  "Rectory Orange": "#db7734",
-  "Dark Blue": "#00008b",
-  "Medium Blue": "#0000cd",
 } as const;
 
 export function defaultColorSets(): ColorSet[] {
@@ -27,30 +24,6 @@ export function defaultColorSets(): ColorSet[] {
       date: COLORS.Black,
       letter: COLORS.Black,
       divideHeader: false,
-    },
-    {
-      id: "preset-rectory-colors",
-      name: "Rectory Colors",
-      title: COLORS["Rectory Orange"],
-      line: COLORS["Rectory Orange"],
-      innerGrid: COLORS.White,
-      label: COLORS["Dark Gray"],
-      headerText: COLORS.White,
-      date: COLORS["Rectory Orange"],
-      letter: COLORS.Black,
-      divideHeader: true,
-    },
-    {
-      id: "preset-blue",
-      name: "Blue",
-      title: COLORS["Dark Blue"],
-      line: COLORS["Dark Blue"],
-      innerGrid: COLORS.White,
-      label: COLORS["Dark Gray"],
-      headerText: COLORS.White,
-      date: COLORS["Medium Blue"],
-      letter: COLORS.Black,
-      divideHeader: true,
     },
   ];
 }
