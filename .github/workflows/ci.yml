@@ -1,15 +1,21 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  # The release workflow runs this too, to build what it publishes
+  workflow_call:
+    inputs:
+      version:
+        description: Version shown in the app, e.g. 1.2.3
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  check:
+    name: Check, test and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -21,8 +27,11 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+        env:
+          APP_VERSION: ${{ inputs.version }}
       # The built app is one file; download it from the run's summary page
       - uses: actions/upload-artifact@v7
         with:
           name: calendar-generator
           path: dist/index.html
+          if-no-files-found: error

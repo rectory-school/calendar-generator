@@ -1,0 +1,100 @@
+name: Release
+
+# Every merge to main is tested, released on GitHub and published to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One at a time, so two quick merges can't pick the same version
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Pick the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      released: ${{ steps.next.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # for the tags
+      - id: next
+        # The last release's patch version plus one. package.json's version is the floor:
+        # raise it there for a minor or major release.
+        run: |
+          existing="$(git tag --points-at HEAD --list 'v*' | head -n1)"
+          if [ -n "$existing" ]; then
+            echo "This commit is already released as $existing"
+            echo "version=${existing#v}" >> "$GITHUB_OUTPUT"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          floor="$(node -p 'require("./package.json").version')"
+          last="$(git tag --list 'v*' --sort=-v:refname | head -n1)"
+          if [ -z "$last" ]; then
+            version="$floor"
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            version="$(printf '%s\n%s\n' "$floor" "$major.$minor.$((patch + 1))" | sort -V | tail -n1)"
+          fi
+          echo "Releasing $version (last release: ${last:-none}, package.json: $floor)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "released=false" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  release:
+    name: GitHub release
+    needs: [version, build]
+    if: needs.version.outputs.released != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: calendar-generator
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mv index.html calendar-generator.html
+          gh release create "v$VERSION" calendar-generator.html \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes
+
+  pages:
+    name: GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: calendar-generator
+          path: site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -6,19 +6,22 @@ Django app in [`rectory-apps`](https://github.com/rectory-school/rectory-apps).
 
 ## Using it
 
-1. `npm install && npm run build`
-2. Open `dist/index.html` directly in a browser (double-click it). You can copy that one file anywhere; it needs
-   nothing else to run. Your calendars don't travel with it (see below).
-3. **New calendar** → set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
-4. **Done — view calendar** → download the monthly PDFs, the one-page PDF, or a single month. **Custom range…** makes a single grid
+Use it online at **<https://rectory-school.github.io/calendar-generator/>**, or download
+[`calendar-generator.html`](https://github.com/rectory-school/calendar-generator/releases/latest/download/calendar-generator.html)
+from the latest release and open it in a browser (double-click it). That one file needs nothing else to run and can
+be copied anywhere, but your calendars don't travel with it (see below).
+
+1. **New calendar** → set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
+2. **Done — view calendar** → download the monthly PDFs, the one-page PDF, or a single month. **Custom range…** makes a single grid
    for any date span.
-5. **Colors & layouts** edits the color sets and page layouts used for PDFs. **Export** saves a color set to a file,
+3. **Colors & layouts** edits the color sets and page layouts used for PDFs. **Export** saves a color set to a file,
    and **Import color sets…** adds color sets from one.
 
 ### Your data
 
 Everything is saved in the browser's local storage, and only in that browser. Moving or copying the HTML file doesn't
-take your calendars with it, and depending on the browser, a copy in another folder may start empty. **Use "Export backup"** when you're done
+take your calendars with it, and depending on the browser, a copy in another folder may start empty. The online
+version and a downloaded file keep separate data. **Use "Export backup"** when you're done
 for the year. Next year, open the app, **Import…** the backup, **Duplicate** last year's calendar and edit it.
 The header shows "Changes not backed up" until you export.
 
@@ -39,6 +42,14 @@ npm test        # unit tests, PDF smoke tests, UI smoke test
 npm run check   # svelte-check / TypeScript
 npm run build   # → dist/index.html (everything inlined)
 ```
+
+### Pull requests and releases
+
+- Every pull request runs **CI**: type check, tests and build. The built `index.html` is attached to the run.
+- Every merge to `main` runs **Release**: the same checks, then a GitHub release with `calendar-generator.html`
+  attached, and the same file published to GitHub Pages. The footer shows the version.
+- Versions go up by one patch per merge (1.0.0, 1.0.1, …). For a minor or major release, raise `version` in
+  `package.json` in the pull request; the next release uses it.
 
 | Path | What |
 |---|---|
