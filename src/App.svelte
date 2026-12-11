@@ -114,7 +114,20 @@
   {/if}
 </main>
 
+<footer class="noprint">
+  Calendar Generator {__APP_VERSION__ === "dev" ? "(development build)" : `v${__APP_VERSION__}`} ·
+  <a href="https://github.com/rectory-school/calendar-generator">Source and downloads</a>
+</footer>
+
 <style>
+  footer {
+    max-width: 1100px;
+    margin: 2rem auto 1.5rem;
+    padding: 0 1.25rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
   header {
     border-bottom: 1px solid var(--border);
     background: var(--bg-subtle);
