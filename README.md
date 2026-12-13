@@ -14,7 +14,10 @@ be copied anywhere, but your calendars don't travel with it (see below).
 1. **New calendar** → set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
 2. **Done — view calendar** → download the monthly PDFs, the one-page PDF, or a single month. **Custom range…** makes a single grid
    for any date span.
-3. **Colors & layouts** edits the color sets and page layouts used for PDFs. **Export** saves a color set to a file,
+3. **Copy to new year…** (in the calendar list) makes next year's calendar from this one, e.g. 2026-2027 → 2027-2028:
+   the title's years and every date move ahead. By default dates move by whole weeks so each keeps its day of the
+   week; you can keep the same month and day instead. A preview shows every date before and after.
+4. **Colors & layouts** edits the color sets and page layouts used for PDFs. **Export** saves a color set to a file,
    and **Import color sets…** adds color sets from one.
 
 ### Your data
@@ -22,7 +25,7 @@ be copied anywhere, but your calendars don't travel with it (see below).
 Everything is saved in the browser's local storage, and only in that browser. Moving or copying the HTML file doesn't
 take your calendars with it, and depending on the browser, a copy in another folder may start empty. The online
 version and a downloaded file keep separate data. **Use "Export backup"** when you're done
-for the year. Next year, open the app, **Import…** the backup, **Duplicate** last year's calendar and edit it.
+for the year. Next year, open the app, **Import…** the backup, use **Copy to new year…** on last year's calendar and edit it.
 The header shows "Changes not backed up" until you export.
 
 - A full backup file replaces everything on import (you're asked first).
@@ -54,6 +57,7 @@ npm run build   # → dist/index.html (everything inlined)
 | Path | What |
 |---|---|
 | `src/lib/rotation.ts` | Day rotation: skips, resets, enabled weekdays (from `models.py`) |
+| `src/lib/copyYear.ts` | Copying a calendar to a later year |
 | `src/lib/grid.ts` | Month/range grid layout (from `grids.py`) |
 | `src/lib/pdf/` | PDF drawing with pdf-lib (from `pdf.py`, `views.py`) |
 | `src/lib/presets.ts` | Built-in color sets and layouts |

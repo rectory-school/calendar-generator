@@ -50,7 +50,8 @@
           <td>{cal.rotation.join(" ") || "—"}</td>
           <td class="row actions">
             <a class="button" href={href({ name: "edit", id: cal.id })}>Edit</a>
-            <button onclick={() => duplicate(cal.id)} title="Copy as a starting point for next year">Duplicate</button>
+            <a class="button" href={href({ name: "copy", id: cal.id })} title="Copy with every date moved to a new school year">Copy to new year…</a>
+            <button onclick={() => duplicate(cal.id)} title="Exact copy, with the same dates">Duplicate</button>
             <button onclick={() => store.exportCalendar(cal.id)}>Export</button>
             <button class="danger" onclick={() => remove(cal.id, cal.title)}>Delete</button>
           </td>

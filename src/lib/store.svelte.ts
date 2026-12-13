@@ -1,5 +1,6 @@
 /** The single reactive app store, autosaved to localStorage */
 
+import { copyToYear, type ShiftMode } from "./copyYear";
 import { today } from "./dates";
 import { defaultColorSets, defaultLayouts, defaultPrefs } from "./presets";
 import {
@@ -115,6 +116,15 @@ class AppStore {
     const original = this.calendar(id);
     if (!original) return;
     const copy = copyCalendar($state.snapshot(original) as Calendar);
+    this.data.calendars.unshift(copy);
+    return copy;
+  }
+
+  /** Copy a calendar with every date moved `years` later, e.g. 2026-2027 → 2027-2028 */
+  copyCalendarToYear(id: string, years: number, mode: ShiftMode, title: string): Calendar | undefined {
+    const original = this.calendar(id);
+    if (!original) return;
+    const copy = copyToYear($state.snapshot(original) as Calendar, years, mode, title);
     this.data.calendars.unshift(copy);
     return copy;
   }

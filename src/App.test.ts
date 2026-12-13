@@ -193,6 +193,33 @@ describe("App (smoke)", () => {
     expect(starts().map((i) => i.value)).toEqual([secondDate, "2027-05-03"]);
   });
 
+  it("copies a calendar to the next year", async () => {
+    const { target } = ctx;
+    button(target, "New calendar").click();
+    flushSync();
+    await go(location.hash);
+    const year = new Date().getFullYear();
+    const original = location.hash.split("/")[2];
+
+    await go("#/");
+    button(target, "Copy to new year…").click();
+    await go(button(target, "Copy to new year…").getAttribute("href")!);
+    expect(target.textContent).toContain("Copy to a new year");
+    const title = target.querySelector<HTMLInputElement>('input[type="text"]')!;
+    expect(title.value).toBe(`${year + 1}-${year + 2}`);
+
+    button(target, "Create copy and edit").click();
+    await go(location.hash);
+    expect(target.textContent).toContain("Edit calendar");
+    expect(location.hash).not.toContain(original);
+    expect(target.querySelector<HTMLInputElement>('input[type="text"]')!.value).toBe(`${year + 1}-${year + 2}`);
+    const start = target.querySelector<HTMLInputElement>('input[type="date"]')!.value;
+    expect(start.startsWith(`${year + 1}-0`)).toBe(true);
+
+    await go("#/");
+    expect(target.querySelectorAll("tbody tr").length).toBe(2);
+  });
+
   it("exports and imports color sets on the Colors & layouts page", async () => {
     const { target } = ctx;
     await go("#/presets");

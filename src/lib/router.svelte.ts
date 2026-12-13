@@ -5,6 +5,7 @@ export type Route =
   | { name: "view"; id: string }
   | { name: "edit"; id: string }
   | { name: "custom"; id: string }
+  | { name: "copy"; id: string }
   | { name: "presets" };
 
 function parse(hash: string): Route {
@@ -15,6 +16,7 @@ function parse(hash: string): Route {
   if (first === "calendar" && id) {
     if (action === "edit") return { name: "edit", id };
     if (action === "custom") return { name: "custom", id };
+    if (action === "copy") return { name: "copy", id };
     return { name: "view", id };
   }
   return { name: "list" };
@@ -32,6 +34,8 @@ export function href(route: Route): string {
       return `#/calendar/${encodeURIComponent(route.id)}/edit`;
     case "custom":
       return `#/calendar/${encodeURIComponent(route.id)}/custom`;
+    case "copy":
+      return `#/calendar/${encodeURIComponent(route.id)}/copy`;
   }
 }
 

@@ -4,6 +4,7 @@
   import CalendarList from "./views/CalendarList.svelte";
   import CalendarView from "./views/CalendarView.svelte";
   import CalendarEditor from "./views/CalendarEditor.svelte";
+  import CopyCalendar from "./views/CopyCalendar.svelte";
   import CustomRange from "./views/CustomRange.svelte";
   import Presets from "./views/Presets.svelte";
 
@@ -111,6 +112,8 @@
     <CalendarEditor {calendar} />
   {:else if route.name === "custom"}
     <CustomRange {calendar} />
+  {:else if route.name === "copy"}
+    <CopyCalendar {calendar} />
   {/if}
 </main>
 
