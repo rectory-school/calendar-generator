@@ -80,3 +80,15 @@ export function newCalendar(year = new Date().getFullYear()): Calendar {
     labels: [],
   };
 }
+
+/**
+ * The school year after the open calendar's, with its rotation, which rarely changes. Without a
+ * calendar or a start date to go by, the same as newCalendar.
+ */
+export function nextCalendar(current: Calendar | null): Calendar {
+  if (!current) return newCalendar();
+  const [year, month] = current.startDate.split("-").map(Number);
+  // A calendar starting before July belongs to the school year that began the fall before
+  const next = month ? newCalendar(month < 7 ? year : year + 1) : newCalendar();
+  return { ...next, rotation: current.rotation };
+}

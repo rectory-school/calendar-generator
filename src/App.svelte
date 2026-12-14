@@ -1,6 +1,6 @@
 <script lang="ts">
   import { href, router } from "./lib/router.svelte";
-  import { newCalendar } from "./lib/link";
+  import { nextCalendar } from "./lib/link";
   import CalendarView from "./views/CalendarView.svelte";
   import CalendarEditor from "./views/CalendarEditor.svelte";
   import CustomRange from "./views/CustomRange.svelte";
@@ -18,7 +18,7 @@
   <div class="inner">
     <span class="brand">Calendar Generator</span>
     <div class="spacer"></div>
-    <a class="button" href={href("edit", newCalendar())}>New calendar</a>
+    <a class="button" href={href("edit", nextCalendar(page.calendar))}>New calendar</a>
   </div>
 </header>
 
