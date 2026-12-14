@@ -31,7 +31,6 @@ export interface DateLabel {
 }
 
 export interface Calendar {
-  id: string;
   title: string;
   startDate: IsoDate;
   endDate: IsoDate;
@@ -71,22 +70,6 @@ export interface LayoutPreset {
   titleFont: StandardFontName;
 }
 
-export interface DisplayPref {
-  colorSetId: string;
-  layoutId: string;
-}
-
-export interface AppData {
-  version: 1;
-  calendars: Calendar[];
-  colorSets: ColorSet[];
-  layouts: LayoutPreset[];
-  prefs: {
-    monthly: DisplayPref;
-    onePage: DisplayPref;
-  };
-}
-
 export interface GridItem {
   date: IsoDate;
   letter: string | null;
@@ -98,11 +81,4 @@ export interface CalendarGrid {
   /** "Monday", "Tuesday", ... for just the weekdays in use */
   headers: string[];
   grid: (GridItem | null)[][];
-}
-
-export function newId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
 }

@@ -9,27 +9,17 @@ Django app in [`rectory-apps`](https://github.com/rectory-school/rectory-apps).
 Use it online at **<https://rectory-school.github.io/calendar-generator/>**, or download
 [`calendar-generator.html`](https://github.com/rectory-school/calendar-generator/releases/latest/download/calendar-generator.html)
 from the latest release and open it in a browser (double-click it). That one file needs nothing else to run and can
-be copied anywhere, but your calendars don't travel with it (see below).
+be copied anywhere.
 
-1. **New calendar** → set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
+1. Set the dates, days of the week, rotation, days out (holidays and breaks), resets and labels.
 2. **Done — view calendar** → download the monthly PDFs, the one-page PDF, or a single month. **Custom range…** makes a single grid
    for any date span.
-3. **Colors & layouts** edits the color sets and page layouts used for PDFs. **Export** saves a color set to a file,
-   and **Import color sets…** adds color sets from one.
 
-### Your data
+### Keeping a calendar
 
-Everything is saved in the browser's local storage, and only in that browser. Moving or copying the HTML file doesn't
-take your calendars with it, and depending on the browser, a copy in another folder may start empty. The online
-version and a downloaded file keep separate data. **Use "Export backup"** when you're done
-for the year. Next year, open the app, **Import…** the backup, **Duplicate** last year's calendar and edit it.
-The header shows "Changes not backed up" until you export.
-
-- A full backup file replaces everything on import (you're asked first).
-- A single calendar exported from the list is added alongside your existing calendars.
-- A color set file is added alongside your existing color sets.
-- If saved data can't be read (for example, it was saved by a newer version of the app), the app starts empty but
-  keeps the data aside and shows a banner to download it.
+Nothing is saved in the app or the browser. The whole calendar is in the page's address, so **bookmark it**, or use
+**Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. Next year,
+open last year's link and change the dates. **New calendar** (or the address with nothing after it) starts over.
 
 ## Development
 
@@ -56,8 +46,8 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/lib/rotation.ts` | Day rotation: skips, resets, enabled weekdays (from `models.py`) |
 | `src/lib/grid.ts` | Month/range grid layout (from `grids.py`) |
 | `src/lib/pdf/` | PDF drawing with pdf-lib (from `pdf.py`, `views.py`) |
-| `src/lib/presets.ts` | Built-in color sets and layouts |
-| `src/lib/storage.ts`, `store.svelte.ts` | localStorage, import/export |
+| `src/lib/presets.ts` | Built-in colors and layouts |
+| `src/lib/link.ts`, `router.svelte.ts` | The calendar in the address |
 | `src/views/` | Screens |
 
 PDFs use the standard PDF fonts (Helvetica, Times, Courier), so no font files are bundled.
@@ -70,7 +60,8 @@ Characters outside those fonts' Latin-1 range are printed as `?`.
 - PDFs no longer crash for a calendar with no rotation or a single-date grid.
 - Letter sizes are measured with the letter font (the Django version used the date font).
 - One-page PDFs keep the layout's fonts. The Django version reset them to the defaults.
-- The "favorites" are replaced by a color set and layout picker that remembers your last choice.
+- There is one color set, and the "favorites" are replaced by a layout picker.
+- Calendars are kept in links instead of a database.
 
 ## Contributing
 

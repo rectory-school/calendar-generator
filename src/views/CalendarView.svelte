@@ -1,5 +1,6 @@
 <script lang="ts">
-  import DisplayPicker from "../components/DisplayPicker.svelte";
+  import CopyLink from "../components/CopyLink.svelte";
+  import LayoutPicker from "../components/LayoutPicker.svelte";
   import MonthGrid from "../components/MonthGrid.svelte";
   import PdfActions from "../components/PdfActions.svelte";
   import { displayDate, today } from "../lib/dates";
@@ -7,13 +8,12 @@
   import { allMonthsPdf, onePagePdf, singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap } from "../lib/rotation";
   import { href } from "../lib/router.svelte";
-  import { store } from "../lib/store.svelte";
+  import { layout, picked } from "../lib/layouts.svelte";
+  import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
   import { hasErrors, validateCalendar } from "../lib/validation";
 
   let { calendar }: { calendar: Calendar } = $props();
-
-  const prefs = $derived(store.data.prefs);
 
   const snapshot = $derived($state.snapshot(calendar) as Calendar);
   const months = $derived(calendarMonthGrids(snapshot));
@@ -25,8 +25,9 @@
   const sortedSkips = $derived([...calendar.skips].sort((a, b) => a.date.localeCompare(b.date)));
   const sortedResets = $derived([...calendar.resets].sort((a, b) => a.date.localeCompare(b.date)));
 
-  const monthly = () => [store.colorSet(prefs.monthly.colorSetId), store.layout(prefs.monthly.layoutId)] as const;
-  const onePage = () => [store.colorSet(prefs.onePage.colorSetId), store.layout(prefs.onePage.layoutId)] as const;
+  const [colors] = defaultColorSets();
+  const monthly = () => [colors, layout(picked.monthly)] as const;
+  const onePage = () => [colors, layout(picked.onePage)] as const;
 </script>
 
 <div class="row heading">
@@ -37,14 +38,15 @@
     </p>
   </div>
   <div class="row noprint">
-    <a class="button" href={href({ name: "edit", id: calendar.id })}>Edit calendar</a>
-    <a class="button" href={href({ name: "custom", id: calendar.id })}>Custom range…</a>
+    <CopyLink {calendar} />
+    <a class="button" href={href("edit", calendar)}>Edit calendar</a>
+    <a class="button" href={href("custom", calendar)}>Custom range…</a>
   </div>
 </div>
 
 {#if invalid}
   <p class="notice noprint">
-    This calendar has problems that may make it wrong. <a href={href({ name: "edit", id: calendar.id })}>Review them</a>.
+    This calendar has problems that may make it wrong. <a href={href("edit", calendar)}>Review them</a>.
   </p>
 {/if}
 
@@ -54,7 +56,7 @@
       <strong>Monthly calendars</strong>
       <div class="muted small">One month per page. Also used by each month's PDF button below.</div>
     </div>
-    <DisplayPicker pref={prefs.monthly} />
+    <LayoutPicker use="monthly" />
     <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly())} />
   </div>
   <div class="pdf-row">
@@ -62,7 +64,7 @@
       <strong>One-page calendar</strong>
       <div class="muted small">Every month on a single page, two columns.</div>
     </div>
-    <DisplayPicker pref={prefs.onePage} />
+    <LayoutPicker use="onePage" />
     <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage())} />
   </div>
 </section>

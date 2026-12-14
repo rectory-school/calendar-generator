@@ -8,7 +8,6 @@ const MON_FRI = [true, true, true, true, true, false, false];
 
 function cal(overrides: Partial<Calendar>): Calendar {
   return {
-    id: "test",
     title: "Test",
     startDate: "2021-01-01",
     endDate: "2021-12-31",

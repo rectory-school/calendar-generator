@@ -1,12 +1,13 @@
 <script lang="ts">
-  import DisplayPicker from "../components/DisplayPicker.svelte";
+  import LayoutPicker from "../components/LayoutPicker.svelte";
   import MonthGrid from "../components/MonthGrid.svelte";
   import PdfActions from "../components/PdfActions.svelte";
   import { getGrid } from "../lib/grid";
   import { singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap, getLabelMap } from "../lib/rotation";
   import { href } from "../lib/router.svelte";
-  import { store } from "../lib/store.svelte";
+  import { layout, picked } from "../lib/layouts.svelte";
+  import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
   import { validateCustomRange } from "../lib/validation";
 
@@ -33,10 +34,10 @@
         }),
   );
 
-  const prefs = $derived(store.data.prefs);
+  const [colors] = defaultColorSets();
 </script>
 
-<p class="noprint"><a href={href({ name: "view", id: calendar.id })}>← {calendar.title}</a></p>
+<p class="noprint"><a href={href("view", calendar)}>← {calendar.title}</a></p>
 <h1>Custom range</h1>
 <p class="muted">One grid covering any date range from this calendar, e.g. a single term or exam week.</p>
 
@@ -61,11 +62,11 @@
   {/if}
 
   <div class="row">
-    <DisplayPicker pref={prefs.monthly} />
+    <LayoutPicker use="monthly" />
     <PdfActions
       label="PDF"
       disabled={errors.length > 0}
-      run={() => singleGridPdf(snapshot, start, end, title, store.colorSet(prefs.monthly.colorSetId), store.layout(prefs.monthly.layoutId))}
+      run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly))}
     />
   </div>
 </section>

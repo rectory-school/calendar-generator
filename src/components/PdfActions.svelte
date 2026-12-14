@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PdfResult } from "../lib/pdf/documents";
-  import { downloadBlob } from "../lib/storage";
+  import { downloadBlob } from "../lib/download";
 
   let {
     label = "PDF",

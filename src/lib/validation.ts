@@ -2,7 +2,7 @@
 
 import { diffDays, isIsoDate } from "./dates";
 import { getDateLetterMap, MAX_RANGE_DAYS } from "./rotation";
-import { STANDARD_FONTS, type AppData, type Calendar, type ColorSet, type IsoDate } from "./types";
+import type { Calendar, IsoDate } from "./types";
 
 export interface CalendarErrors {
   title: string[];
@@ -110,111 +110,4 @@ export function validateCustomRange(cal: Calendar, title: string, start: IsoDate
   if (diffDays(start, end) < 1) errors.push("End date must be after start date");
   else if (diffDays(start, end) > MAX_RANGE_DAYS) errors.push("A range can be at most 10 years long");
   return errors;
-}
-
-// ---------------------------------------------------------------------------
-// Structural validation of imported JSON
-// ---------------------------------------------------------------------------
-
-export class ImportError extends Error {}
-
-type Obj = Record<string, unknown>;
-
-function isObj(v: unknown): v is Obj {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-function req(cond: boolean, path: string, msg: string): void {
-  if (!cond) throw new ImportError(`${path}: ${msg}`);
-}
-
-const isStr = (v: unknown): v is string => typeof v === "string";
-const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const isHex = (v: unknown) => isStr(v) && /^#[0-9a-f]{6}$/i.test(v);
-/** Saved calendars may hold a date the user has cleared and not yet re-entered */
-const isDateOrBlank = (v: unknown) => v === "" || isIsoDate(v);
-const DATE_MSG = "must be a YYYY-MM-DD date or blank";
-const isFont = (v: unknown) => isStr(v) && (STANDARD_FONTS as readonly string[]).includes(v);
-
-export function assertCalendar(c: unknown, path: string): asserts c is Calendar {
-  req(isObj(c), path, "must be an object");
-  const o = c as Obj;
-  req(isStr(o.id), `${path}.id`, "must be a string");
-  req(isStr(o.title), `${path}.title`, "must be a string");
-  req(isDateOrBlank(o.startDate), `${path}.startDate`, DATE_MSG);
-  req(isDateOrBlank(o.endDate), `${path}.endDate`, DATE_MSG);
-  req(
-    Array.isArray(o.weekdays) && o.weekdays.length === 7 && o.weekdays.every((w) => typeof w === "boolean"),
-    `${path}.weekdays`,
-    "must be 7 true/false values",
-  );
-  req(Array.isArray(o.rotation) && o.rotation.every(isStr), `${path}.rotation`, "must be a list of letters");
-
-  req(Array.isArray(o.skips), `${path}.skips`, "must be a list");
-  (o.skips as unknown[]).forEach((s, i) => {
-    const p = `${path}.skips[${i}]`;
-    req(isObj(s) && isDateOrBlank(s.date), `${p}.date`, DATE_MSG);
-    const end = (s as Obj).endDate;
-    req(end === undefined || end === null || isDateOrBlank(end), `${p}.endDate`, DATE_MSG);
-  });
-
-  req(Array.isArray(o.resets), `${path}.resets`, "must be a list");
-  (o.resets as unknown[]).forEach((r, i) => {
-    const p = `${path}.resets[${i}]`;
-    req(isObj(r) && isDateOrBlank(r.date), `${p}.date`, DATE_MSG);
-    req(isStr((r as Obj).letter), `${p}.letter`, "must be a string");
-  });
-
-  req(Array.isArray(o.labels), `${path}.labels`, "must be a list");
-  (o.labels as unknown[]).forEach((l, i) => {
-    const p = `${path}.labels[${i}]`;
-    req(isObj(l) && isDateOrBlank(l.date), `${p}.date`, DATE_MSG);
-    req(isStr((l as Obj).label), `${p}.label`, "must be a string");
-  });
-}
-
-export function assertColorSet(c: unknown, path: string): asserts c is ColorSet {
-  req(isObj(c), path, "must be an object");
-  const cs = c as Obj;
-  req(isStr(cs.id) && isStr(cs.name), path, "needs an id and name");
-  for (const key of ["title", "line", "innerGrid", "headerText", "date", "letter", "label"]) {
-    req(isHex(cs[key]), `${path}.${key}`, "must be a #rrggbb color");
-  }
-  req(typeof cs.divideHeader === "boolean", `${path}.divideHeader`, "must be true/false");
-}
-
-export function assertColorSets(list: unknown): asserts list is ColorSet[] {
-  req(Array.isArray(list), "colorSets", "must be a list");
-  (list as unknown[]).forEach((c, i) => assertColorSet(c, `colorSets[${i}]`));
-}
-
-export function assertAppData(d: unknown): asserts d is AppData {
-  req(isObj(d), "file", "is not a calendar generator backup");
-  const o = d as Obj;
-  req(o.version === 1, "version", `unsupported version ${String(o.version)}`);
-
-  req(Array.isArray(o.calendars), "calendars", "must be a list");
-  (o.calendars as unknown[]).forEach((c, i) => assertCalendar(c, `calendars[${i}]`));
-
-  assertColorSets(o.colorSets);
-
-  req(Array.isArray(o.layouts), "layouts", "must be a list");
-  (o.layouts as unknown[]).forEach((l, i) => {
-    const p = `layouts[${i}]`;
-    req(isObj(l), p, "must be an object");
-    const lo = l as Obj;
-    req(isStr(lo.id) && isStr(lo.name), p, "needs an id and name");
-    for (const key of ["width", "height", "margins", "lineWidth"]) {
-      req(isNum(lo[key]) && (lo[key] as number) >= 0, `${p}.${key}`, "must be a positive number");
-    }
-    for (const key of ["headerFont", "letterFont", "dateFont", "titleFont"]) {
-      req(isFont(lo[key]), `${p}.${key}`, `must be one of ${STANDARD_FONTS.join(", ")}`);
-    }
-  });
-
-  req(isObj(o.prefs), "prefs", "must be an object");
-  for (const key of ["monthly", "onePage"]) {
-    const pref = (o.prefs as Obj)[key];
-    req(isObj(pref) && isStr(pref.colorSetId) && isStr(pref.layoutId), `prefs.${key}`, "is invalid");
-  }
 }

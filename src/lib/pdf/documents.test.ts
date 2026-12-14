@@ -5,7 +5,6 @@ import type { Calendar } from "../types";
 import { allMonthsPdf, onePagePdf, singleGridPdf } from "./documents";
 
 const fixture: Calendar = {
-  id: "fixture",
   title: "2026-2027",
   startDate: "2026-09-08",
   endDate: "2027-06-04",

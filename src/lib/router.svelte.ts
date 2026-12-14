@@ -1,52 +1,87 @@
-/** Minimal hash router so the app works from file:// */
+/**
+ * Minimal hash router so the app works from file://. The hash holds both the screen and the
+ * calendar: #/edit?v=1&... See link.ts.
+ */
 
-export type Route =
-  | { name: "list" }
-  | { name: "view"; id: string }
-  | { name: "edit"; id: string }
-  | { name: "custom"; id: string }
-  | { name: "presets" };
+import { decodeCalendar, encodeCalendar, newCalendar } from "./link";
+import type { Calendar } from "./types";
 
-function parse(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  const [first, id, action] = parts;
+export type Screen = "edit" | "view" | "custom";
 
-  if (first === "presets") return { name: "presets" };
-  if (first === "calendar" && id) {
-    if (action === "edit") return { name: "edit", id };
-    if (action === "custom") return { name: "custom", id };
-    return { name: "view", id };
-  }
-  return { name: "list" };
+export function href(screen: Screen, calendar: Calendar): string {
+  return `#/${screen}?${encodeCalendar(calendar)}`;
 }
 
-export function href(route: Route): string {
-  switch (route.name) {
-    case "list":
-      return "#/";
-    case "presets":
-      return "#/presets";
-    case "view":
-      return `#/calendar/${encodeURIComponent(route.id)}`;
-    case "edit":
-      return `#/calendar/${encodeURIComponent(route.id)}/edit`;
-    case "custom":
-      return `#/calendar/${encodeURIComponent(route.id)}/custom`;
+interface Page {
+  screen: Screen;
+  /** null when the link couldn't be read */
+  calendar: Calendar | null;
+  error: string | null;
+}
+
+function parse(hash: string): Page {
+  const mark = hash.indexOf("?");
+  // A bare address starts a new calendar
+  if (mark < 0) return { screen: "edit", calendar: newCalendar(), error: null };
+
+  const path = hash.slice(0, mark);
+  const screen = path === "#/view" ? "view" : path === "#/custom" ? "custom" : "edit";
+  try {
+    return { screen, calendar: decodeCalendar(hash.slice(mark + 1)), error: null };
+  } catch (err) {
+    return { screen, calendar: null, error: (err as Error).message };
   }
 }
+
+/** Browsers limit how often the address can be replaced, so edits are batched */
+const WRITE_DELAY_MS = 300;
 
 class Router {
-  route = $state<Route>(parse(location.hash));
+  page = $state<Page>(parse(location.hash));
+  /** Counts navigations, so screens can start over */
+  visit = $state(0);
 
   constructor() {
     window.addEventListener("hashchange", () => {
-      this.route = parse(location.hash);
+      this.page = parse(location.hash);
+      this.visit++;
       window.scrollTo(0, 0);
     });
-  }
 
-  go(route: Route): void {
-    location.hash = href(route);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending: string | null = null;
+    const flush = () => {
+      clearTimeout(timer);
+      if (pending === null) return;
+      history.replaceState(null, "", pending);
+      pending = null;
+    };
+
+    // Keep the address up to date with edits, without adding history entries
+    $effect.root(() => {
+      let loaded = this.page.calendar && encodeCalendar(this.page.calendar);
+      let visit = 0;
+      $effect(() => {
+        const { screen, calendar } = this.page;
+        if (!calendar) return;
+        const query = encodeCalendar(calendar);
+        // Leave a freshly opened address alone until something changes
+        if (visit !== this.visit) {
+          visit = this.visit;
+          loaded = query;
+        }
+        if (query === loaded) return;
+        loaded = null;
+        pending = `#/${screen}?${query}`;
+        clearTimeout(timer);
+        timer = setTimeout(flush, WRITE_DELAY_MS);
+      });
+    });
+
+    // Write at once when a link is followed or the page is left. (Too late for a reload, which has
+    // already chosen its address: an edit made in the last moment before one is lost.)
+    window.addEventListener("click", flush, { capture: true });
+    window.addEventListener("pagehide", flush);
   }
 }
 
