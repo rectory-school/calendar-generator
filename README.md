@@ -36,7 +36,8 @@ npm run build   # → dist/index.html (everything inlined)
 
 ### Pull requests and releases
 
-- Every pull request runs **CI**: type check, tests and build. The built `index.html` is attached to the run.
+- Every pull request runs **CI**: type check, tests and build. The built `index.html` is attached to the run,
+  and the pull request's **Deployments** section links to it as a preview (you need to be signed in to GitHub).
 - Every merge to `main` runs **Release**: the same checks, then a GitHub release with `calendar-generator.html`
   attached, and the same file published to GitHub Pages. The footer shows the version.
 - Versions go up by one patch per merge (1.0.0, 1.0.1, …). For a minor or major release, raise `version` in
