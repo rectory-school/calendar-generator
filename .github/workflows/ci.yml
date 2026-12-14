@@ -35,3 +35,27 @@ jobs:
           name: calendar-generator
           path: dist/index.html
           if-no-files-found: error
+
+  # Fills in the pull request's Deployments section with a link that opens the built app
+  preview:
+    name: Preview
+    needs: check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      # One environment per pull request: a newer deployment to a shared one would mark the other
+      # pull requests' previews inactive
+      name: preview-pr-${{ github.event.number }}
+      url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: calendar-generator
+      # Unzipped, so the browser shows the page instead of downloading it. The artifact takes the
+      # file's name.
+      - run: mv index.html calendar-generator-preview.html
+      - id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          path: calendar-generator-preview.html
+          archive: false
