@@ -78,16 +78,12 @@ jobs:
             --title "v$VERSION" \
             --generate-notes
 
-  pages:
-    name: GitHub Pages
+  # Uploading and deploying are separate jobs: deploy-pages can miss an artifact uploaded seconds
+  # earlier in its own job, and re-running a failed job that uploads leaves two, which it rejects
+  pages-artifact:
+    name: Package for GitHub Pages
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -96,5 +92,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  pages:
+    name: GitHub Pages
+    needs: pages-artifact
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
