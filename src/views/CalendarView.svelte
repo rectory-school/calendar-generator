@@ -57,7 +57,9 @@
       <div class="muted small">One month per page. Also used by each month's PDF button below.</div>
     </div>
     <LayoutPicker use="monthly" />
-    <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly())} />
+    <div class="pdf-actions">
+      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly())} />
+    </div>
   </div>
   <div class="pdf-row">
     <div>
@@ -65,7 +67,9 @@
       <div class="muted small">Every month on a single page, two columns.</div>
     </div>
     <LayoutPicker use="onePage" />
-    <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage())} />
+    <div class="pdf-actions">
+      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage())} />
+    </div>
   </div>
 </section>
 
@@ -131,22 +135,39 @@
     margin: 0;
   }
 
+  /* The rows share these columns, so the pickers and buttons line up */
   .pdfs {
     margin-top: 1.25rem;
     display: grid;
-    gap: 0.9rem;
+    grid-template-columns: minmax(200px, 1fr) auto auto;
+    gap: 0.9rem 0.75rem;
+    align-items: center;
   }
 
   .pdf-row {
     display: grid;
-    grid-template-columns: minmax(200px, 1fr) auto auto;
-    gap: 0.75rem;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
   }
 
+  /* The download buttons are as wide as the longer of the two labels */
+  .pdf-actions :global(.actions) {
+    display: flex;
+  }
+
+  .pdf-actions :global(.actions .primary) {
+    flex: 1;
+  }
+
   @media (max-width: 860px) {
-    .pdf-row {
+    .pdfs {
       grid-template-columns: 1fr;
+    }
+
+    .pdf-row {
+      row-gap: 0.5rem;
+      justify-items: start;
     }
   }
 
