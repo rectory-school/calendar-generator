@@ -7,6 +7,9 @@
 
   const page = $derived(router.page);
 
+  // The rotation rarely changes from year to year, so a new calendar starts with the open one's
+  const next = $derived({ ...newCalendar(), ...(page.calendar && { rotation: page.calendar.rotation }) });
+
   // Names the bookmark
   $effect(() => {
     const title = page.calendar?.title.trim();
@@ -18,7 +21,7 @@
   <div class="inner">
     <span class="brand">Calendar Generator</span>
     <div class="spacer"></div>
-    <a class="button" href={href("edit", newCalendar())}>New calendar</a>
+    <a class="button" href={href("edit", next)}>New calendar</a>
   </div>
 </header>
 

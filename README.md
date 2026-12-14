@@ -19,7 +19,8 @@ be copied anywhere.
 
 Nothing is saved in the app or the browser. The whole calendar is in the page's address, so **bookmark it**, or use
 **Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. Next year,
-open last year's link and change the dates. **New calendar** (or the address with nothing after it) starts over.
+open last year's link and change the dates. **New calendar** starts over,
+keeping only the day rotation; the address with nothing after it starts from the defaults.
 
 ## Development
 

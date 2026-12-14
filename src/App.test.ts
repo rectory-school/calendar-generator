@@ -116,6 +116,18 @@ describe("App (smoke)", () => {
     expect(ctx.target.textContent).toContain("Edit calendar");
   });
 
+  it("starts a new calendar with the open one's rotation", async () => {
+    type(title(), "Old");
+    type(ctx.target.querySelector<HTMLInputElement>('[aria-label="Set whole rotation"]')!, "XYZ");
+    button(ctx.target, "Set whole rotation").click();
+    flushSync();
+
+    await go(link(ctx.target, "New calendar"));
+    expect(title().value).not.toBe("Old");
+    const letters = [...ctx.target.querySelectorAll<HTMLInputElement>("input.letter")];
+    expect(letters.map((i) => i.value)).toEqual(["X", "Y", "Z"]);
+  });
+
   it("sorts date rows only once focus leaves the table", () => {
     const { target } = ctx;
     button(target, "+ Add day(s) out").click();
