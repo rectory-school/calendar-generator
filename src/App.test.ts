@@ -116,14 +116,15 @@ describe("App (smoke)", () => {
     expect(ctx.target.textContent).toContain("Edit calendar");
   });
 
-  it("starts a new calendar with the open one's rotation", async () => {
+  it("starts a new calendar for the next year, with the same rotation", async () => {
     type(title(), "Old");
     type(ctx.target.querySelector<HTMLInputElement>('[aria-label="Set whole rotation"]')!, "XYZ");
     button(ctx.target, "Set whole rotation").click();
     flushSync();
 
     await go(link(ctx.target, "New calendar"));
-    expect(title().value).not.toBe("Old");
+    const year = new Date().getFullYear() + 1;
+    expect(title().value).toBe(`${year}-${year + 1}`);
     const letters = [...ctx.target.querySelectorAll<HTMLInputElement>("input.letter")];
     expect(letters.map((i) => i.value)).toEqual(["X", "Y", "Z"]);
   });

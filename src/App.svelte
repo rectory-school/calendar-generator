@@ -1,14 +1,11 @@
 <script lang="ts">
   import { href, router } from "./lib/router.svelte";
-  import { newCalendar } from "./lib/link";
+  import { nextCalendar } from "./lib/link";
   import CalendarView from "./views/CalendarView.svelte";
   import CalendarEditor from "./views/CalendarEditor.svelte";
   import CustomRange from "./views/CustomRange.svelte";
 
   const page = $derived(router.page);
-
-  // The rotation rarely changes from year to year, so a new calendar starts with the open one's
-  const next = $derived({ ...newCalendar(), ...(page.calendar && { rotation: page.calendar.rotation }) });
 
   // Names the bookmark
   $effect(() => {
@@ -21,7 +18,7 @@
   <div class="inner">
     <span class="brand">Calendar Generator</span>
     <div class="spacer"></div>
-    <a class="button" href={href("edit", next)}>New calendar</a>
+    <a class="button" href={href("edit", nextCalendar(page.calendar))}>New calendar</a>
   </div>
 </header>
 

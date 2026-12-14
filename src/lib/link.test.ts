@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCalendar, encodeCalendar, newCalendar } from "./link";
+import { decodeCalendar, encodeCalendar, newCalendar, nextCalendar } from "./link";
 import type { Calendar } from "./types";
 
 const calendar: Calendar = {
@@ -12,6 +12,21 @@ const calendar: Calendar = {
   resets: [{ date: "2027-01-04", letter: "." }],
   labels: [{ date: "2026-11-25", label: "Thanksgiving. No school + more" }],
 };
+
+describe("the next calendar", () => {
+  it("is the following school year, with the same rotation", () => {
+    expect(nextCalendar(calendar)).toEqual({ ...newCalendar(2027), rotation: calendar.rotation });
+  });
+
+  it("counts a spring start as the school year already under way", () => {
+    expect(nextCalendar({ ...calendar, startDate: "2027-01-04" }).startDate).toBe("2027-09-01");
+  });
+
+  it("falls back to the defaults", () => {
+    expect(nextCalendar(null)).toEqual(newCalendar());
+    expect(nextCalendar({ ...calendar, startDate: "" }).startDate).toBe(newCalendar().startDate);
+  });
+});
 
 describe("calendar links", () => {
   it("round-trips a calendar", () => {
