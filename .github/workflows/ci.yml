@@ -43,7 +43,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     environment:
-      name: preview
+      # One environment per pull request: a newer deployment to a shared one would mark the other
+      # pull requests' previews inactive
+      name: preview-pr-${{ github.event.number }}
       url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - uses: actions/download-artifact@v8
