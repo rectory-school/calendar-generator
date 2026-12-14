@@ -113,9 +113,9 @@
 <div class="row heading">
   <div>
     <h1>Edit calendar</h1>
-    <p class="muted">Changes save automatically in this browser.</p>
+    <p class="muted">Your calendar is stored in this page's address. Bookmark it or copy the link to keep it.</p>
   </div>
-  <a class="button primary" href={href({ name: "view", id: calendar.id })}>Done — view calendar</a>
+  <a class="button primary" href={href("view", calendar)}>Done — view calendar</a>
 </div>
 
 {#if invalid}

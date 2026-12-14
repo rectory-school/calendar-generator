@@ -1,7 +1,7 @@
 {
   "name": "calendar-generator",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Builds a school-year day-rotation calendar and prints it as PDFs, in a single HTML file",
   "license": "MIT",
   "repository": {

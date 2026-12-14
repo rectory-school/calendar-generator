@@ -1,6 +1,6 @@
 /** Built-in presets, from the Django app's preset migrations (only the color set still in use) */
 
-import type { AppData, ColorSet, LayoutPreset } from "./types";
+import type { ColorSet, LayoutPreset } from "./types";
 
 export const INCH = 72;
 export const MM = 72 / 25.4;
@@ -54,21 +54,4 @@ export function defaultLayouts(): LayoutPreset[] {
     layout("preset-a4-portrait-print", "A4 Portrait (Print)", 210 * MM, 297 * MM, 17 * MM),
     layout("preset-a4-portrait-embedded", "A4 Portrait (Embedded)", 210 * MM, 297 * MM, 0),
   ];
-}
-
-export function defaultPrefs(): AppData["prefs"] {
-  return {
-    monthly: { colorSetId: "preset-black-and-white", layoutId: "preset-letter-landscape-print" },
-    onePage: { colorSetId: "preset-black-and-white", layoutId: "preset-letter-portrait-print" },
-  };
-}
-
-export function defaultAppData(): AppData {
-  return {
-    version: 1,
-    calendars: [],
-    colorSets: defaultColorSets(),
-    layouts: defaultLayouts(),
-    prefs: defaultPrefs(),
-  };
 }
