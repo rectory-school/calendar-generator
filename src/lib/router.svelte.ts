@@ -12,6 +12,15 @@ export function href(screen: Screen, calendar: Calendar): string {
   return `#/${screen}?${encodeCalendar(calendar)}`;
 }
 
+/** A downloaded file's own address is no use to anyone else */
+const ONLINE = "https://rectory-school.github.io/calendar-generator/";
+
+/** The full address of a calendar, to use outside this page */
+export function shareLink(calendar: Calendar): string {
+  const base = location.protocol === "file:" ? ONLINE : location.href.split("#")[0];
+  return base + href("view", calendar);
+}
+
 interface Page {
   screen: Screen;
   /** null when the link couldn't be read */

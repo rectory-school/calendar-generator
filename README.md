@@ -18,7 +18,8 @@ be copied anywhere.
 ### Keeping a calendar
 
 Nothing is saved in the app or the browser. The whole calendar is in the page's address, so **bookmark it**, or use
-**Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. Next year,
+**Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. The last page of
+any downloaded PDF has the link too. Next year,
 open last year's link and change the dates. **New calendar** starts the school
 year after the open calendar's, keeping only its day rotation; the address with nothing after it starts from the defaults.
 
@@ -51,6 +52,9 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/lib/presets.ts` | Built-in colors and layouts |
 | `src/lib/link.ts`, `router.svelte.ts` | The calendar in the address |
 | `src/views/` | Screens |
+
+Every PDF ends with a page of the calendar's settings and a link that reopens it. The link is also the
+PDF's subject, in the file's properties.
 
 PDFs use the standard PDF fonts (Helvetica, Times, Courier), so no font files are bundled.
 Characters outside those fonts' Latin-1 range are printed as `?`.
