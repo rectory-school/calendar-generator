@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PdfResult } from "../lib/pdf/documents";
   import { downloadBlob } from "../lib/download";
+  import { reminder } from "../lib/reminder.svelte";
 
   let {
     label = "PDF",
@@ -31,7 +32,9 @@
 
   async function download() {
     const result = await generate();
-    if (result) downloadBlob(result.filename, toBlob(result));
+    if (!result) return;
+    downloadBlob(result.filename, toBlob(result));
+    reminder.show = true;
   }
 
   async function openPreview() {
@@ -69,7 +72,7 @@
       <div class="bar">
         <strong>{preview.filename}</strong>
         <span class="row">
-          <a class="button primary" href={preview.url} download={preview.filename}>Download</a>
+          <a class="button primary" href={preview.url} download={preview.filename} onclick={() => (reminder.show = true)}>Download</a>
           <button onclick={closePreview}>Close</button>
         </span>
       </div>

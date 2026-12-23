@@ -81,6 +81,28 @@ describe("App (smoke)", () => {
     expect(target.querySelector(".calendar table")).not.toBeNull();
   });
 
+  it("reminds you to keep the calendar, again after a download", async () => {
+    const { target } = ctx;
+    await go(link(target, "Done — view calendar"));
+    expect(target.textContent).toContain("This calendar isn't saved anywhere");
+    expect(target.textContent).not.toContain("before you close it");
+
+    const create = URL.createObjectURL;
+    URL.createObjectURL = () => "blob:test";
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      button(target, "Download all months").click();
+      await vi.waitFor(() => expect(target.textContent).toContain("before you close it"));
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = create;
+    }
+
+    button(target, "Dismiss").click();
+    flushSync();
+    expect(target.textContent).not.toContain("before you close it");
+  });
+
   it("writes edits to the address, so a reload keeps them", async () => {
     const entries = history.length;
     type(title(), "Kept");
