@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { defaultColorSets, defaultLayouts } from "../presets";
 import type { Calendar } from "../types";
@@ -24,6 +24,8 @@ const fixture: Calendar = {
 
 const MONTHS = 10; // Sep 2026 – Jun 2027
 
+const link = "https://example.test/#/view?v=1&title=2026-2027&z=1";
+
 async function pageCount(bytes: Uint8Array) {
   return (await PDFDocument.load(bytes)).getPageCount();
 }
@@ -34,19 +36,19 @@ describe("PDF documents", () => {
       const name = `${colorSet.name} / ${layout.name}`;
 
       it(`all months: ${name}`, async () => {
-        const result = await allMonthsPdf(fixture, colorSet, layout);
-        expect(await pageCount(result.bytes)).toBe(MONTHS);
+        const result = await allMonthsPdf(fixture, colorSet, layout, link);
+        expect(await pageCount(result.bytes)).toBe(MONTHS + 1);
         expect(result.filename).toBe("2026-2027 - All Months.pdf");
       });
 
       it(`one page: ${name}`, async () => {
-        const result = await onePagePdf(fixture, colorSet, layout);
-        expect(await pageCount(result.bytes)).toBe(1);
+        const result = await onePagePdf(fixture, colorSet, layout, link);
+        expect(await pageCount(result.bytes)).toBe(2);
       });
 
       it(`single month: ${name}`, async () => {
-        const result = await singleGridPdf(fixture, "2026-11-01", "2026-11-30", null, colorSet, layout);
-        expect(await pageCount(result.bytes)).toBe(1);
+        const result = await singleGridPdf(fixture, "2026-11-01", "2026-11-30", null, colorSet, layout, link);
+        expect(await pageCount(result.bytes)).toBe(2);
       });
     }
   }
@@ -55,24 +57,40 @@ describe("PDF documents", () => {
   const letter = defaultLayouts()[0];
 
   it("draws header dividers", async () => {
-    const result = await allMonthsPdf(fixture, { ...bw, divideHeader: true, line: "#db7734" }, letter);
-    expect(await pageCount(result.bytes)).toBe(MONTHS);
+    const result = await allMonthsPdf(fixture, { ...bw, divideHeader: true, line: "#db7734" }, letter, link);
+    expect(await pageCount(result.bytes)).toBe(MONTHS + 1);
   });
 
   it("draws a calendar with no rotation", async () => {
-    const result = await allMonthsPdf({ ...fixture, rotation: [], resets: [] }, bw, letter);
-    expect(await pageCount(result.bytes)).toBe(MONTHS);
+    const result = await allMonthsPdf({ ...fixture, rotation: [], resets: [] }, bw, letter, link);
+    expect(await pageCount(result.bytes)).toBe(MONTHS + 1);
   });
 
   it("draws a single-day custom range", async () => {
-    const result = await singleGridPdf(fixture, "2026-09-08", "2026-09-08", "One day", bw, letter);
-    expect(await pageCount(result.bytes)).toBe(1);
+    const result = await singleGridPdf(fixture, "2026-09-08", "2026-09-08", "One day", bw, letter, link);
+    expect(await pageCount(result.bytes)).toBe(2);
     expect(result.filename).toBe("2026-2027 - 2026-09-08 to 2026-09-08.pdf");
+  });
+
+  it("ends with a link back to the calendar, which is also in the metadata", async () => {
+    const result = await allMonthsPdf(fixture, bw, letter, link);
+    const doc = await PDFDocument.load(result.bytes);
+    expect(doc.getSubject()).toBe(link);
+
+    const annotations = doc.getPages().at(-1)!.node.lookup(PDFName.of("Annots"), PDFArray);
+    const action = annotations.lookup(0, PDFDict).lookup(PDFName.of("A"), PDFDict);
+    expect(action.lookup(PDFName.of("URI"), PDFString).asString()).toBe(link);
+  });
+
+  it("runs the settings onto more pages for a long calendar", async () => {
+    const labels = Array.from({ length: 100 }, () => ({ date: "2026-10-01", label: "Exams" }));
+    const result = await allMonthsPdf({ ...fixture, labels }, bw, letter, link);
+    expect(await pageCount(result.bytes)).toBeGreaterThan(MONTHS + 1);
   });
 
   it("refuses an empty calendar", async () => {
     await expect(
-      allMonthsPdf({ ...fixture, labels: [], weekdays: [false, false, false, false, false, false, false] }, bw, letter),
+      allMonthsPdf({ ...fixture, labels: [], weekdays: [false, false, false, false, false, false, false] }, bw, letter, link),
     ).rejects.toThrow(/no school days/);
   });
 });

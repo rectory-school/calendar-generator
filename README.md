@@ -53,6 +53,9 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/lib/link.ts`, `router.svelte.ts` | The calendar in the address |
 | `src/views/` | Screens |
 
+Every PDF ends with a page of the calendar's settings and a link that reopens it. The link is also the
+PDF's subject, in the file's properties.
+
 PDFs use the standard PDF fonts (Helvetica, Times, Courier), so no font files are bundled.
 Characters outside those fonts' Latin-1 range are printed as `?`.
 

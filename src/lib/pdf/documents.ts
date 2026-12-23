@@ -1,4 +1,7 @@
-/** The three PDF documents, ported from views.py (pdf_single_grid, pdf_all_months, pdf_one_page) */
+/**
+ * The three PDF documents, ported from views.py (pdf_single_grid, pdf_all_months, pdf_one_page),
+ * each followed by its settings
+ */
 
 import { PDFDocument } from "pdf-lib";
 import { monthYearTitle } from "../dates";
@@ -9,6 +12,7 @@ import type { Calendar, ColorSet, IsoDate, LayoutPreset } from "../types";
 import { drawCalendar } from "./draw";
 import { DocumentFonts, getMaximumWidth } from "./fonts";
 import { Layout } from "./layout";
+import { addSettingsPages } from "./settings";
 
 const ONE_PAGE_COL_COUNT = 2;
 
@@ -17,12 +21,13 @@ export interface PdfResult {
   filename: string;
 }
 
-async function newDocument(title: string, layout: Layout) {
+/** `link` reopens the calendar; it is also the subject, which PDF readers show among a file's details */
+async function newDocument(title: string, layout: Layout, link: string) {
   const doc = await PDFDocument.create();
   doc.setTitle(title);
   doc.setCreator("Calendar Generator");
   doc.setProducer("Calendar Generator");
-  doc.setSubject("Calendar");
+  doc.setSubject(link);
   const fonts = await new DocumentFonts(doc).load(layout.fonts);
   return { doc, fonts };
 }
@@ -39,6 +44,7 @@ export async function singleGridPdf(
   title: string | null,
   colorSet: ColorSet,
   preset: LayoutPreset,
+  link: string,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const grid = getGrid({
@@ -49,9 +55,11 @@ export async function singleGridPdf(
     customTitle: title,
   });
 
-  const { doc, fonts } = await newDocument(grid.title, layout);
+  const { doc, fonts } = await newDocument(grid.title, layout, link);
   const page = doc.addPage([layout.width, layout.height]);
   drawCalendar(page, fonts, grid, colorSet, layout);
+
+  await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -64,6 +72,7 @@ export async function allMonthsPdf(
   cal: Calendar,
   colorSet: ColorSet,
   preset: LayoutPreset,
+  link: string,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const letterMap = getDateLetterMap(cal);
@@ -71,7 +80,7 @@ export async function allMonthsPdf(
   const months = monthsUsed(letterMap, labelMap);
   if (months.length === 0) throw new Error("This calendar has no school days to draw");
 
-  const { doc, fonts } = await newDocument(cal.title, layout);
+  const { doc, fonts } = await newDocument(cal.title, layout, link);
 
   for (const { year, month } of months) {
     const { start, end } = monthRange(year, month);
@@ -79,6 +88,8 @@ export async function allMonthsPdf(
     const page = doc.addPage([layout.width, layout.height]);
     drawCalendar(page, fonts, grid, colorSet, layout);
   }
+
+  await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -91,6 +102,7 @@ export async function onePagePdf(
   cal: Calendar,
   colorSet: ColorSet,
   preset: LayoutPreset,
+  link: string,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const letterMap = getDateLetterMap(cal);
@@ -108,7 +120,7 @@ export async function onePagePdf(
     ),
   );
 
-  const { doc, fonts } = await newDocument(cal.title, layout);
+  const { doc, fonts } = await newDocument(cal.title, layout, link);
   const page = doc.addPage([layout.width, layout.height]);
 
   months.forEach(({ year, month }, i) => {
@@ -119,6 +131,8 @@ export async function onePagePdf(
     const grid = getGrid({ letterMap, labelMap, start, end });
     drawCalendar(page, fonts, grid, colorSet, sub);
   });
+
+  await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),

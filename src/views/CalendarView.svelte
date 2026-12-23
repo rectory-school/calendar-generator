@@ -7,7 +7,7 @@
   import { calendarMonthGrids } from "../lib/months";
   import { allMonthsPdf, onePagePdf, singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap } from "../lib/rotation";
-  import { href } from "../lib/router.svelte";
+  import { href, shareLink } from "../lib/router.svelte";
   import { layout, picked } from "../lib/layouts.svelte";
   import { bookmarkShortcut } from "../lib/reminder.svelte";
   import { defaultColorSets } from "../lib/presets";
@@ -66,7 +66,7 @@
     </div>
     <LayoutPicker use="monthly" />
     <div class="pdf-actions">
-      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly())} />
+      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly(), shareLink(snapshot))} />
     </div>
   </div>
   <div class="pdf-row">
@@ -76,7 +76,7 @@
     </div>
     <LayoutPicker use="onePage" />
     <div class="pdf-actions">
-      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage())} />
+      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot))} />
     </div>
   </div>
 </section>
@@ -123,7 +123,7 @@
       <span class="noprint">
         <PdfActions
           label="PDF"
-          run={() => singleGridPdf(snapshot, month.start, month.end, month.grid.title, ...monthly())}
+          run={() => singleGridPdf(snapshot, month.start, month.end, month.grid.title, ...monthly(), shareLink(snapshot))}
         />
       </span>
     </div>

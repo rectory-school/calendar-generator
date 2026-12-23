@@ -5,7 +5,7 @@
   import { getGrid } from "../lib/grid";
   import { singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap, getLabelMap } from "../lib/rotation";
-  import { href } from "../lib/router.svelte";
+  import { href, shareLink } from "../lib/router.svelte";
   import { layout, picked } from "../lib/layouts.svelte";
   import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
@@ -66,7 +66,7 @@
     <PdfActions
       label="PDF"
       disabled={errors.length > 0}
-      run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly))}
+      run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly), shareLink(snapshot))}
     />
   </div>
 </section>
