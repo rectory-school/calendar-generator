@@ -1,11 +1,19 @@
 <script lang="ts">
   import { href, router } from "./lib/router.svelte";
   import { nextCalendar } from "./lib/link";
+  import { reminder } from "./lib/reminder.svelte";
+  import SaveReminder from "./components/SaveReminder.svelte";
   import CalendarView from "./views/CalendarView.svelte";
   import CalendarEditor from "./views/CalendarEditor.svelte";
   import CustomRange from "./views/CustomRange.svelte";
 
   const page = $derived(router.page);
+
+  // A reminder is about the screen it appeared on
+  $effect(() => {
+    router.visit;
+    reminder.show = false;
+  });
 
   // Names the bookmark
   $effect(() => {
@@ -36,6 +44,10 @@
     {/if}
   {/key}
 </main>
+
+{#if page.calendar}
+  <SaveReminder calendar={page.calendar} />
+{/if}
 
 <footer class="noprint">
   Calendar Generator {__APP_VERSION__ === "dev" ? "(development build)" : `v${__APP_VERSION__}`} ·

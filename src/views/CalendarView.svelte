@@ -9,6 +9,7 @@
   import { getDateLetterMap } from "../lib/rotation";
   import { href } from "../lib/router.svelte";
   import { layout, picked } from "../lib/layouts.svelte";
+  import { bookmarkShortcut } from "../lib/reminder.svelte";
   import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
   import { hasErrors, validateCalendar } from "../lib/validation";
@@ -38,7 +39,6 @@
     </p>
   </div>
   <div class="row noprint">
-    <CopyLink {calendar} />
     <a class="button" href={href("edit", calendar)}>Edit calendar</a>
     <a class="button" href={href("custom", calendar)}>Custom range…</a>
   </div>
@@ -49,6 +49,14 @@
     This calendar has problems that may make it wrong. <a href={href("edit", calendar)}>Review them</a>.
   </p>
 {/if}
+
+<div class="notice noprint row keep">
+  <span>
+    <strong>This calendar isn't saved anywhere.</strong> To change it later, bookmark this page{bookmarkShortcut()}
+    or copy the link. After an edit, do it again: an old bookmark or link keeps the old version.
+  </span>
+  <CopyLink {calendar} />
+</div>
 
 <section class="card noprint pdfs">
   <div class="pdf-row">
@@ -133,6 +141,16 @@
 
   .heading p {
     margin: 0;
+  }
+
+  .keep {
+    margin-top: 1rem;
+    justify-content: space-between;
+  }
+
+  .keep span {
+    flex: 1;
+    min-width: 16rem;
   }
 
   /* The rows share these columns, so the pickers and buttons line up */

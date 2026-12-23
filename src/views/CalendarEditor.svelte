@@ -113,7 +113,7 @@
 <div class="row heading">
   <div>
     <h1>Edit calendar</h1>
-    <p class="muted">Your calendar is stored in this page's address. Bookmark it or copy the link to keep it.</p>
+    <p class="muted">Your calendar is stored in this page's address. Bookmark it or copy the link to keep it, and again after later changes.</p>
   </div>
   <a class="button primary" href={href("view", calendar)}>Done — view calendar</a>
 </div>
