@@ -53,7 +53,8 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/lib/link.ts`, `router.svelte.ts` | The calendar in the address |
 | `src/views/` | Screens |
 
-Every PDF ends with a page of the calendar's settings and a link that reopens it. The link is also the
+Calendar PDFs end with a page of the calendar's settings and a link that reopens it, unless **Include
+the settings page** is unchecked. **Download settings** makes that page on its own. The link is always the
 PDF's subject, in the file's properties.
 
 PDFs use the standard PDF fonts (Helvetica, Times, Courier), so no font files are bundled.

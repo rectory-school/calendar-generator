@@ -2,7 +2,7 @@ import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { defaultColorSets, defaultLayouts } from "../presets";
 import type { Calendar } from "../types";
-import { allMonthsPdf, onePagePdf, singleGridPdf } from "./documents";
+import { allMonthsPdf, onePagePdf, settingsPdf, singleGridPdf } from "./documents";
 
 const fixture: Calendar = {
   title: "2026-2027",
@@ -86,6 +86,23 @@ describe("PDF documents", () => {
     const labels = Array.from({ length: 100 }, () => ({ date: "2026-10-01", label: "Exams" }));
     const result = await allMonthsPdf({ ...fixture, labels }, bw, letter, link);
     expect(await pageCount(result.bytes)).toBeGreaterThan(MONTHS + 1);
+  });
+
+  it("leaves the settings page out, keeping the link in the metadata", async () => {
+    const all = await allMonthsPdf(fixture, bw, letter, link, false);
+    expect(await pageCount(all.bytes)).toBe(MONTHS);
+    expect((await PDFDocument.load(all.bytes)).getSubject()).toBe(link);
+
+    const one = await onePagePdf(fixture, bw, letter, link, false);
+    expect(await pageCount(one.bytes)).toBe(1);
+    const single = await singleGridPdf(fixture, "2026-11-01", "2026-11-30", null, bw, letter, link, false);
+    expect(await pageCount(single.bytes)).toBe(1);
+  });
+
+  it("makes the settings on their own", async () => {
+    const result = await settingsPdf(fixture, letter, link);
+    expect(await pageCount(result.bytes)).toBe(1);
+    expect(result.filename).toBe("2026-2027 - Settings.pdf");
   });
 
   it("refuses an empty calendar", async () => {

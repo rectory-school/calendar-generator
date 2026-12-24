@@ -1,6 +1,6 @@
 /**
- * The last page of every PDF: a link that reopens the calendar, and the settings it was made from, so
- * that a kept or emailed PDF is enough to get the calendar back
+ * The settings page: a link that reopens the calendar, and the settings it was made from, so that a
+ * kept or emailed PDF is enough to get the calendar back
  */
 
 import { PDFString, rgb, type PDFDocument, type PDFPage } from "pdf-lib";

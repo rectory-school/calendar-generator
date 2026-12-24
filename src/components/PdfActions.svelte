@@ -7,7 +7,18 @@
     label = "PDF",
     run,
     disabled = false,
-  }: { label?: string; run: () => Promise<PdfResult>; disabled?: boolean } = $props();
+    keeps = false,
+  }: {
+    label?: string;
+    run: () => Promise<PdfResult>;
+    disabled?: boolean;
+    /** The download is itself a way to keep the calendar, so needs no reminder */
+    keeps?: boolean;
+  } = $props();
+
+  function downloaded() {
+    reminder.show = !keeps;
+  }
 
   let busy = $state(false);
   let error = $state<string | null>(null);
@@ -34,7 +45,7 @@
     const result = await generate();
     if (!result) return;
     downloadBlob(result.filename, toBlob(result));
-    reminder.show = true;
+    downloaded();
   }
 
   async function openPreview() {
@@ -72,7 +83,7 @@
       <div class="bar">
         <strong>{preview.filename}</strong>
         <span class="row">
-          <a class="button primary" href={preview.url} download={preview.filename} onclick={() => (reminder.show = true)}>Download</a>
+          <a class="button primary" href={preview.url} download={preview.filename} onclick={downloaded}>Download</a>
           <button onclick={closePreview}>Close</button>
         </span>
       </div>
