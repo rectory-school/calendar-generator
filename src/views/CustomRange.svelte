@@ -7,7 +7,7 @@
   import { singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap, getLabelMap } from "../lib/rotation";
   import { href, shareLink } from "../lib/router.svelte";
-  import { include, layout, picked } from "../lib/layouts.svelte";
+  import { layout, picked } from "../lib/layouts.svelte";
   import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
   import { validateCustomRange } from "../lib/validation";
@@ -64,11 +64,11 @@
 
   <div class="row">
     <LayoutPicker use="monthly" />
-    <SettingsToggle />
+    <SettingsToggle {calendar} />
     <PdfActions
       label="PDF"
       disabled={errors.length > 0}
-      run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly), shareLink(snapshot), include.settings)}
+      run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly), shareLink(snapshot))}
     />
   </div>
 </section>

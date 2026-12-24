@@ -128,6 +128,27 @@ describe("App (smoke)", () => {
     }
   });
 
+  it("keeps the settings page choice in the address, and on to a new calendar", async () => {
+    await go(link(ctx.target, "Done — view calendar"));
+    const box = () => ctx.target.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(box().checked).toBe(true);
+
+    box().click();
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(location.hash).toContain("settingspage=0&z=1");
+
+    await close();
+    ctx = await render();
+    expect(box().checked).toBe(false);
+    expect(link(ctx.target, "New calendar")).toContain("settingspage=0");
+
+    box().click();
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(location.hash).not.toContain("settingspage");
+  });
+
   it("writes edits to the address, so a reload keeps them", async () => {
     const entries = history.length;
     type(title(), "Kept");

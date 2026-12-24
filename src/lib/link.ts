@@ -3,7 +3,7 @@
  * from older releases must stay readable: change the format only under a new version number.
  *
  *   v=1&title=2026-2027&start=2026-09-08&end=2027-06-04&days=12345&day=A&day=B
- *     &skip=2026-11-25.2026-11-27&reset=2027-01-04.A&label=2026-11-25.Thanksgiving&z=1
+ *     &skip=2026-11-25.2026-11-27&reset=2027-01-04.A&label=2026-11-25.Thanksgiving&settingspage=0&z=1
  *
  * z=1 is always last, so that a link cut short (by an email, say) is refused instead of
  * quietly losing holidays.
@@ -24,6 +24,7 @@ export function encodeCalendar(cal: Calendar): string {
   for (const s of cal.skips) p.append("skip", s.endDate ? `${s.date}.${s.endDate}` : s.date);
   for (const r of cal.resets) p.append("reset", `${r.date}.${r.letter}`);
   for (const l of cal.labels) p.append("label", `${l.date}.${l.label}`);
+  if (cal.hideSettingsPage) p.append("settingspage", "0");
   p.append("z", "1");
   return p.toString();
 }
@@ -47,7 +48,7 @@ export function decodeCalendar(query: string): Calendar {
   if ([...p.keys()].at(-1) !== "z" || p.get("z") !== "1") throw new Error("It is incomplete");
 
   const days = p.get("days") ?? "";
-  return {
+  const cal: Calendar = {
     title: p.get("title") ?? "",
     startDate: date(p.get("start")),
     endDate: date(p.get("end")),
@@ -66,6 +67,8 @@ export function decodeCalendar(query: string): Calendar {
       return { date: on, label };
     }),
   };
+  if (p.get("settingspage") === "0") cal.hideSettingsPage = true;
+  return cal;
 }
 
 export function newCalendar(year = new Date().getFullYear()): Calendar {
@@ -82,13 +85,14 @@ export function newCalendar(year = new Date().getFullYear()): Calendar {
 }
 
 /**
- * The school year after the open calendar's, with its rotation, which rarely changes. Without a
- * calendar or a start date to go by, the same as newCalendar.
+ * The school year after the open calendar's, with its rotation, which rarely changes, and its PDF
+ * settings. Without a calendar or a start date to go by, the dates are newCalendar's.
  */
 export function nextCalendar(current: Calendar | null): Calendar {
   if (!current) return newCalendar();
   const [year, month] = current.startDate.split("-").map(Number);
   // A calendar starting before July belongs to the school year that began the fall before
   const next = month ? newCalendar(month < 7 ? year : year + 1) : newCalendar();
+  if (current.hideSettingsPage) next.hideSettingsPage = true;
   return { ...next, rotation: current.rotation };
 }

@@ -45,7 +45,6 @@ export async function singleGridPdf(
   colorSet: ColorSet,
   preset: LayoutPreset,
   link: string,
-  includeSettings = true,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const grid = getGrid({
@@ -60,7 +59,7 @@ export async function singleGridPdf(
   const page = doc.addPage([layout.width, layout.height]);
   drawCalendar(page, fonts, grid, colorSet, layout);
 
-  if (includeSettings) await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -74,7 +73,6 @@ export async function allMonthsPdf(
   colorSet: ColorSet,
   preset: LayoutPreset,
   link: string,
-  includeSettings = true,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const letterMap = getDateLetterMap(cal);
@@ -91,7 +89,7 @@ export async function allMonthsPdf(
     drawCalendar(page, fonts, grid, colorSet, layout);
   }
 
-  if (includeSettings) await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -105,7 +103,6 @@ export async function onePagePdf(
   colorSet: ColorSet,
   preset: LayoutPreset,
   link: string,
-  includeSettings = true,
 ): Promise<PdfResult> {
   const layout = Layout.fromPreset(preset);
   const letterMap = getDateLetterMap(cal);
@@ -135,7 +132,7 @@ export async function onePagePdf(
     drawCalendar(page, fonts, grid, colorSet, sub);
   });
 
-  if (includeSettings) await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),

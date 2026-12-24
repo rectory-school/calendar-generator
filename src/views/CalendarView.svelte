@@ -9,7 +9,7 @@
   import { allMonthsPdf, onePagePdf, settingsPdf, singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap } from "../lib/rotation";
   import { href, shareLink } from "../lib/router.svelte";
-  import { include, layout, picked } from "../lib/layouts.svelte";
+  import { layout, picked } from "../lib/layouts.svelte";
   import { bookmarkShortcut } from "../lib/reminder.svelte";
   import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
@@ -67,7 +67,7 @@
     </div>
     <LayoutPicker use="monthly" />
     <div class="pdf-actions">
-      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly(), shareLink(snapshot), include.settings)} />
+      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly(), shareLink(snapshot))} />
     </div>
   </div>
   <div class="pdf-row">
@@ -77,7 +77,7 @@
     </div>
     <LayoutPicker use="onePage" />
     <div class="pdf-actions">
-      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot), include.settings)} />
+      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot))} />
     </div>
   </div>
   <div class="pdf-row">
@@ -91,7 +91,7 @@
     </div>
   </div>
   <div class="options">
-    <SettingsToggle />
+    <SettingsToggle {calendar} />
     <span class="muted small">Adds it to the end of each calendar PDF.</span>
   </div>
 </section>
@@ -138,7 +138,7 @@
       <span class="noprint">
         <PdfActions
           label="PDF"
-          run={() => singleGridPdf(snapshot, month.start, month.end, month.grid.title, ...monthly(), shareLink(snapshot), include.settings)}
+          run={() => singleGridPdf(snapshot, month.start, month.end, month.grid.title, ...monthly(), shareLink(snapshot))}
         />
       </span>
     </div>

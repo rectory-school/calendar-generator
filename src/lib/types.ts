@@ -41,6 +41,8 @@ export interface Calendar {
   skips: SkipRange[];
   resets: ResetDay[];
   labels: DateLabel[];
+  /** Leaves the settings page off calendar PDFs */
+  hideSettingsPage?: boolean;
 }
 
 export interface ColorSet {

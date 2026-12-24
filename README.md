@@ -54,7 +54,7 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/views/` | Screens |
 
 Calendar PDFs end with a page of the calendar's settings and a link that reopens it, unless **Include
-the settings page** is unchecked. **Download settings** makes that page on its own. The link is always the
+the settings page** is unchecked, a choice kept in the address. **Download settings** makes that page on its own. The link is always the
 PDF's subject, in the file's properties.
 
 PDFs use the standard PDF fonts (Helvetica, Times, Courier), so no font files are bundled.

@@ -89,13 +89,14 @@ describe("PDF documents", () => {
   });
 
   it("leaves the settings page out, keeping the link in the metadata", async () => {
-    const all = await allMonthsPdf(fixture, bw, letter, link, false);
+    const hidden = { ...fixture, hideSettingsPage: true };
+    const all = await allMonthsPdf(hidden, bw, letter, link);
     expect(await pageCount(all.bytes)).toBe(MONTHS);
     expect((await PDFDocument.load(all.bytes)).getSubject()).toBe(link);
 
-    const one = await onePagePdf(fixture, bw, letter, link, false);
+    const one = await onePagePdf(hidden, bw, letter, link);
     expect(await pageCount(one.bytes)).toBe(1);
-    const single = await singleGridPdf(fixture, "2026-11-01", "2026-11-30", null, bw, letter, link, false);
+    const single = await singleGridPdf(hidden, "2026-11-01", "2026-11-30", null, bw, letter, link);
     expect(await pageCount(single.bytes)).toBe(1);
   });
 

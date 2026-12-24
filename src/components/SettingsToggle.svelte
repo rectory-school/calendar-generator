@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { include } from "../lib/layouts.svelte";
+  import type { Calendar } from "../lib/types";
+
+  let { calendar }: { calendar: Calendar } = $props();
 </script>
 
-<label><input type="checkbox" bind:checked={include.settings} /> Include the settings page</label>
+<label>
+  <input type="checkbox" bind:checked={() => !calendar.hideSettingsPage, (on) => (calendar.hideSettingsPage = !on)} />
+  Include the settings page
+</label>
