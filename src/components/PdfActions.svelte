@@ -1,23 +1,25 @@
 <script lang="ts">
   import type { PdfResult } from "../lib/pdf/documents";
   import { downloadBlob } from "../lib/download";
-  import { reminder } from "../lib/reminder.svelte";
+  import { reminder, saved } from "../lib/reminder.svelte";
+  import type { Calendar } from "../lib/types";
 
   let {
     label = "PDF",
     run,
     disabled = false,
-    keeps = false,
+    saves,
   }: {
     label?: string;
     run: () => Promise<PdfResult>;
     disabled?: boolean;
-    /** The download is itself a way to keep the calendar, so needs no reminder */
-    keeps?: boolean;
+    /** The calendar whose link the PDF holds, if it does: downloading it keeps that calendar */
+    saves?: Calendar;
   } = $props();
 
   function downloaded() {
-    reminder.show = !keeps;
+    if (saves) saved(saves);
+    reminder.show = !saves;
   }
 
   let busy = $state(false);

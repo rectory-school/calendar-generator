@@ -3,17 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Svelte is loaded with the app, so both come from the same fresh module graph
 let svelte: typeof import("svelte");
+/** Window listeners added by the loaded app, which a real reload would drop with the page */
+let listeners: Parameters<typeof window.addEventListener>[] = [];
 const flushSync = () => svelte.flushSync();
 
 /** Loads the app fresh, as opening the current address would */
 async function render() {
   vi.resetModules();
+  const add = window.addEventListener.bind(window);
+  const spy = vi.spyOn(window, "addEventListener").mockImplementation((...args) => {
+    listeners.push(args);
+    add(...args);
+  });
   svelte = await import("svelte");
   const { default: App } = await import("./App.svelte");
   const target = document.createElement("div");
   document.body.appendChild(target);
   const app = svelte.mount(App, { target });
   flushSync();
+  spy.mockRestore();
   return { target, app };
 }
 
@@ -50,11 +58,14 @@ describe("App (smoke)", () => {
     ctx.target.remove();
     // Send any address write still waiting now, so it can't land in the next test
     window.dispatchEvent(new Event("pagehide"));
+    for (const args of listeners) window.removeEventListener(...args);
+    listeners = [];
   }
 
   beforeEach(async () => {
     window.scrollTo = () => {};
     history.replaceState(null, "", "#/");
+    sessionStorage.clear();
     ctx = await render();
   });
 
@@ -81,32 +92,19 @@ describe("App (smoke)", () => {
     expect(target.querySelector(".calendar table")).not.toBeNull();
   });
 
-  it("reminds you to keep the calendar, again after a download", async () => {
-    const { target } = ctx;
-    await go(link(target, "Done — view calendar"));
-    expect(target.textContent).toContain("This calendar isn't saved anywhere");
-    expect(target.textContent).not.toContain("before you close it");
+  const UNSAVED = "This calendar isn't saved anywhere";
+  const POPUP = "before you close it";
 
-    const create = URL.createObjectURL;
-    URL.createObjectURL = () => "blob:test";
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    try {
-      button(target, "Download all months").click();
-      await vi.waitFor(() => expect(target.textContent).toContain("before you close it"));
-    } finally {
-      click.mockRestore();
-      URL.createObjectURL = create;
-    }
+  /** Changes the title, then shows the calendar */
+  async function editAndView(value = "Changed") {
+    type(title(), value);
+    // Following a link sends the waiting address write first
+    window.dispatchEvent(new Event("click"));
+    await go(link(ctx.target, "Done — view calendar"));
+  }
 
-    button(target, "Dismiss").click();
-    flushSync();
-    expect(target.textContent).not.toContain("before you close it");
-  });
-
-  it("downloads the settings alone without a reminder", async () => {
-    const { target } = ctx;
-    await go(link(target, "Done — view calendar"));
-
+  /** Runs with downloads caught, giving the names of the files downloaded so far */
+  async function downloading(run: (names: string[]) => Promise<void>) {
     const create = URL.createObjectURL;
     URL.createObjectURL = () => "blob:test";
     const names: string[] = [];
@@ -114,18 +112,86 @@ describe("App (smoke)", () => {
       names.push(this.download);
     });
     try {
-      button(target, "Download all months").click();
-      await vi.waitFor(() => expect(target.textContent).toContain("before you close it"));
-      // Saving the settings also clears a reminder already showing
-      button(target, "Download settings").click();
-      await vi.waitFor(() => expect(names).toHaveLength(2));
-      flushSync();
-      expect(names[1]).toMatch(/ - Settings\.pdf$/);
-      expect(target.textContent).not.toContain("before you close it");
+      await run(names);
     } finally {
       click.mockRestore();
       URL.createObjectURL = create;
     }
+  }
+
+  async function download(names: string[], label: string) {
+    const count = names.length;
+    button(ctx.target, label).click();
+    await vi.waitFor(() => expect(names).toHaveLength(count + 1));
+    flushSync();
+  }
+
+  const uncheckSettingsPage = () => {
+    ctx.target.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    flushSync();
+  };
+
+  it("has no reminders for a calendar that wasn't changed", async () => {
+    await go(link(ctx.target, "Done — view calendar"));
+    expect(ctx.target.textContent).not.toContain(UNSAVED);
+    expect(button(ctx.target, "Copy link")).toBeDefined();
+
+    uncheckSettingsPage();
+    await downloading(async (names) => download(names, "Download all months"));
+    expect(ctx.target.textContent).not.toContain(UNSAVED);
+    expect(ctx.target.textContent).not.toContain(POPUP);
+  });
+
+  it("reminds you about changes, also after a reload", async () => {
+    await editAndView();
+    expect(ctx.target.textContent).toContain(UNSAVED);
+
+    await close();
+    ctx = await render();
+    expect(ctx.target.textContent).toContain(UNSAVED);
+  });
+
+  it("counts a download with the link in it as keeping the calendar", async () => {
+    await editAndView();
+    await downloading(async (names) => download(names, "Download all months"));
+    expect(ctx.target.textContent).not.toContain(UNSAVED);
+    expect(ctx.target.textContent).not.toContain(POPUP);
+  });
+
+  it("reminds after a download without the settings page, until the settings are downloaded", async () => {
+    await editAndView();
+    uncheckSettingsPage();
+    await downloading(async (names) => {
+      await download(names, "Download all months");
+      expect(ctx.target.textContent).toContain(POPUP);
+
+      await download(names, "Download settings");
+      expect(names[1]).toMatch(/ - Settings\.pdf$/);
+      expect(ctx.target.textContent).not.toContain(POPUP);
+      expect(ctx.target.textContent).not.toContain(UNSAVED);
+    });
+  });
+
+  it("stops reminding once the link is copied, until the next change", async () => {
+    await editAndView("First");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } });
+    vi.useFakeTimers();
+    try {
+      button(ctx.target, "Copy link").click();
+      await vi.advanceTimersByTimeAsync(0);
+      flushSync();
+      expect(ctx.target.textContent).toContain("Link copied");
+      await vi.advanceTimersByTimeAsync(3000);
+      flushSync();
+      expect(ctx.target.textContent).not.toContain(UNSAVED);
+    } finally {
+      vi.useRealTimers();
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+
+    await go(link(ctx.target, "Edit calendar"));
+    await editAndView("Second");
+    expect(ctx.target.textContent).toContain(UNSAVED);
   });
 
   it("keeps the settings page choice in the address, and on to a new calendar", async () => {

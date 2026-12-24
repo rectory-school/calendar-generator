@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { saved } from "../lib/reminder.svelte";
   import { shareLink } from "../lib/router.svelte";
   import type { Calendar } from "../lib/types";
 
@@ -10,11 +11,16 @@
 
   async function copy() {
     const link = shareLink(calendar);
+    const copiedCalendar = $state.snapshot(calendar) as Calendar;
     try {
       await navigator.clipboard.writeText(link);
       manual = null;
       copied = true;
-      setTimeout(() => (copied = false), 3000);
+      // Counted as saved only now, as that can take this button away along with its reminder
+      setTimeout(() => {
+        copied = false;
+        saved(copiedCalendar);
+      }, 3000);
     } catch {
       manual = link;
     }
