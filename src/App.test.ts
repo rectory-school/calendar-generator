@@ -103,6 +103,52 @@ describe("App (smoke)", () => {
     expect(target.textContent).not.toContain("before you close it");
   });
 
+  it("downloads the settings alone without a reminder", async () => {
+    const { target } = ctx;
+    await go(link(target, "Done — view calendar"));
+
+    const create = URL.createObjectURL;
+    URL.createObjectURL = () => "blob:test";
+    const names: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    try {
+      button(target, "Download all months").click();
+      await vi.waitFor(() => expect(target.textContent).toContain("before you close it"));
+      // Saving the settings also clears a reminder already showing
+      button(target, "Download settings").click();
+      await vi.waitFor(() => expect(names).toHaveLength(2));
+      flushSync();
+      expect(names[1]).toMatch(/ - Settings\.pdf$/);
+      expect(target.textContent).not.toContain("before you close it");
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = create;
+    }
+  });
+
+  it("keeps the settings page choice in the address, and on to a new calendar", async () => {
+    await go(link(ctx.target, "Done — view calendar"));
+    const box = () => ctx.target.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    expect(box().checked).toBe(true);
+
+    box().click();
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(location.hash).toContain("settingspage=0&z=1");
+
+    await close();
+    ctx = await render();
+    expect(box().checked).toBe(false);
+    expect(link(ctx.target, "New calendar")).toContain("settingspage=0");
+
+    box().click();
+    flushSync();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(location.hash).not.toContain("settingspage");
+  });
+
   it("writes edits to the address, so a reload keeps them", async () => {
     const entries = history.length;
     type(title(), "Kept");

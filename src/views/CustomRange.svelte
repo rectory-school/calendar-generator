@@ -2,6 +2,7 @@
   import LayoutPicker from "../components/LayoutPicker.svelte";
   import MonthGrid from "../components/MonthGrid.svelte";
   import PdfActions from "../components/PdfActions.svelte";
+  import SettingsToggle from "../components/SettingsToggle.svelte";
   import { getGrid } from "../lib/grid";
   import { singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap, getLabelMap } from "../lib/rotation";
@@ -63,6 +64,7 @@
 
   <div class="row">
     <LayoutPicker use="monthly" />
+    <SettingsToggle {calendar} />
     <PdfActions
       label="PDF"
       disabled={errors.length > 0}

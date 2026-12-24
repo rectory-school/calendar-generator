@@ -3,9 +3,10 @@
   import LayoutPicker from "../components/LayoutPicker.svelte";
   import MonthGrid from "../components/MonthGrid.svelte";
   import PdfActions from "../components/PdfActions.svelte";
+  import SettingsToggle from "../components/SettingsToggle.svelte";
   import { displayDate, today } from "../lib/dates";
   import { calendarMonthGrids } from "../lib/months";
-  import { allMonthsPdf, onePagePdf, singleGridPdf } from "../lib/pdf/documents";
+  import { allMonthsPdf, onePagePdf, settingsPdf, singleGridPdf } from "../lib/pdf/documents";
   import { getDateLetterMap } from "../lib/rotation";
   import { href, shareLink } from "../lib/router.svelte";
   import { layout, picked } from "../lib/layouts.svelte";
@@ -78,6 +79,20 @@
     <div class="pdf-actions">
       <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot))} />
     </div>
+  </div>
+  <div class="pdf-row">
+    <div>
+      <strong>Settings only</strong>
+      <div class="muted small">The settings and a link back here, to keep or send.</div>
+    </div>
+    <span></span>
+    <div class="pdf-actions">
+      <PdfActions label="settings" keeps run={() => settingsPdf(snapshot, layout(picked.onePage), shareLink(snapshot))} />
+    </div>
+  </div>
+  <div class="options">
+    <SettingsToggle {calendar} />
+    <span class="muted small">Adds it to the end of each calendar PDF.</span>
   </div>
 </section>
 
@@ -169,7 +184,11 @@
     align-items: center;
   }
 
-  /* The download buttons are as wide as the longer of the two labels */
+  .options {
+    grid-column: 1 / -1;
+  }
+
+  /* The download buttons are as wide as the longest of the labels */
   .pdf-actions :global(.actions) {
     display: flex;
   }

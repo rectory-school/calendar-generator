@@ -1,6 +1,6 @@
 /**
  * The three PDF documents, ported from views.py (pdf_single_grid, pdf_all_months, pdf_one_page),
- * each followed by its settings
+ * each followed by its settings unless left out, and the settings on their own
  */
 
 import { PDFDocument } from "pdf-lib";
@@ -59,7 +59,7 @@ export async function singleGridPdf(
   const page = doc.addPage([layout.width, layout.height]);
   drawCalendar(page, fonts, grid, colorSet, layout);
 
-  await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -89,7 +89,7 @@ export async function allMonthsPdf(
     drawCalendar(page, fonts, grid, colorSet, layout);
   }
 
-  await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
@@ -132,10 +132,22 @@ export async function onePagePdf(
     drawCalendar(page, fonts, grid, colorSet, sub);
   });
 
-  await addSettingsPages(doc, layout, cal, link);
+  if (!cal.hideSettingsPage) await addSettingsPages(doc, layout, cal, link);
 
   return {
     bytes: await doc.save(),
     filename: fileSafe(`${cal.title} - One Page`) + ".pdf",
+  };
+}
+
+/** Just the settings and the link, to keep a calendar without printing it */
+export async function settingsPdf(cal: Calendar, preset: LayoutPreset, link: string): Promise<PdfResult> {
+  const layout = Layout.fromPreset(preset);
+  const { doc } = await newDocument(cal.title, layout, link);
+  await addSettingsPages(doc, layout, cal, link);
+
+  return {
+    bytes: await doc.save(),
+    filename: fileSafe(`${cal.title} - Settings`) + ".pdf",
   };
 }
