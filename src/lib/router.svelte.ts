@@ -3,7 +3,9 @@
  * calendar: #/edit?v=1&... See link.ts.
  */
 
+import { untrack } from "svelte";
 import { decodeCalendar, encodeCalendar, newCalendar } from "./link";
+import { edited, opened } from "./reminder.svelte";
 import type { Calendar } from "./types";
 
 export type Screen = "edit" | "view" | "custom";
@@ -69,7 +71,7 @@ class Router {
     // Keep the address up to date with edits, without adding history entries
     $effect.root(() => {
       let loaded = this.page.calendar && encodeCalendar(this.page.calendar);
-      let visit = 0;
+      let visit = -1;
       $effect(() => {
         const { screen, calendar } = this.page;
         if (!calendar) return;
@@ -78,9 +80,11 @@ class Router {
         if (visit !== this.visit) {
           visit = this.visit;
           loaded = query;
+          untrack(() => opened(calendar));
         }
         if (query === loaded) return;
         loaded = null;
+        untrack(() => edited(calendar));
         pending = `#/${screen}?${query}`;
         clearTimeout(timer);
         timer = setTimeout(flush, WRITE_DELAY_MS);

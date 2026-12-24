@@ -17,9 +17,9 @@ be copied anywhere.
 
 ### Keeping a calendar
 
-Nothing is saved in the app or the browser. The whole calendar is in the page's address, so **bookmark it**, or use
-**Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. The app says so on the calendar
-screen and after a PDF download. Next year,
+No calendar is saved in the app or the browser. The whole calendar is in the page's address, so **bookmark it**, or use
+**Copy link** to send it to someone. A link is a snapshot: after editing, bookmark or send the new one. After you change a calendar,
+the app reminds you until you copy the link or download a PDF that holds it. Next year,
 open last year's link and change the dates. **New calendar** starts the school
 year after the open calendar's, keeping only its day rotation; the address with nothing after it starts from the defaults.
 

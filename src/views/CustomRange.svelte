@@ -67,6 +67,7 @@
     <SettingsToggle {calendar} />
     <PdfActions
       label="PDF"
+      saves={calendar.hideSettingsPage ? undefined : calendar}
       disabled={errors.length > 0}
       run={() => singleGridPdf(snapshot, start, end, title, colors, layout(picked.monthly), shareLink(snapshot))}
     />

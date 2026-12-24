@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bookmarkShortcut, reminder } from "../lib/reminder.svelte";
+  import { bookmarkShortcut, isUnsaved, reminder } from "../lib/reminder.svelte";
   import type { Calendar } from "../lib/types";
   import CopyLink from "./CopyLink.svelte";
 
@@ -7,7 +7,7 @@
 </script>
 
 <div class="toast noprint" role="status">
-  {#if reminder.show}
+  {#if reminder.show && isUnsaved(calendar)}
     <div class="notice box">
       <span><strong>Done? Bookmark this page{bookmarkShortcut()} before you close it</strong>, or copy the link.</span>
       <CopyLink {calendar} />

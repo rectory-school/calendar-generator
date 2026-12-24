@@ -10,7 +10,7 @@
   import { getDateLetterMap } from "../lib/rotation";
   import { href, shareLink } from "../lib/router.svelte";
   import { layout, picked } from "../lib/layouts.svelte";
-  import { bookmarkShortcut } from "../lib/reminder.svelte";
+  import { bookmarkShortcut, isUnsaved } from "../lib/reminder.svelte";
   import { defaultColorSets } from "../lib/presets";
   import type { Calendar } from "../lib/types";
   import { hasErrors, validateCalendar } from "../lib/validation";
@@ -27,6 +27,10 @@
   const sortedSkips = $derived([...calendar.skips].sort((a, b) => a.date.localeCompare(b.date)));
   const sortedResets = $derived([...calendar.resets].sort((a, b) => a.date.localeCompare(b.date)));
 
+  const unsaved = $derived(isUnsaved(calendar));
+  /** A calendar PDF keeps the calendar only if it has the settings page, with its link */
+  const saves = $derived(calendar.hideSettingsPage ? undefined : calendar);
+
   const [colors] = defaultColorSets();
   const monthly = () => [colors, layout(picked.monthly)] as const;
   const onePage = () => [colors, layout(picked.onePage)] as const;
@@ -40,6 +44,7 @@
     </p>
   </div>
   <div class="row noprint">
+    {#if !unsaved}<CopyLink {calendar} />{/if}
     <a class="button" href={href("edit", calendar)}>Edit calendar</a>
     <a class="button" href={href("custom", calendar)}>Custom range…</a>
   </div>
@@ -51,13 +56,15 @@
   </p>
 {/if}
 
-<div class="notice noprint row keep">
-  <span>
-    <strong>This calendar isn't saved anywhere.</strong> To change it later, bookmark this page{bookmarkShortcut()}
-    or copy the link. After an edit, do it again: an old bookmark or link keeps the old version.
-  </span>
-  <CopyLink {calendar} />
-</div>
+{#if unsaved}
+  <div class="notice noprint row keep">
+    <span>
+      <strong>This calendar isn't saved anywhere.</strong> To change it later, bookmark this page{bookmarkShortcut()}
+      or copy the link. After an edit, do it again: an old bookmark or link keeps the old version.
+    </span>
+    <CopyLink {calendar} />
+  </div>
+{/if}
 
 <section class="card noprint pdfs">
   <div class="pdf-row">
@@ -67,7 +74,7 @@
     </div>
     <LayoutPicker use="monthly" />
     <div class="pdf-actions">
-      <PdfActions label="all months" run={() => allMonthsPdf(snapshot, ...monthly(), shareLink(snapshot))} />
+      <PdfActions label="all months" {saves} run={() => allMonthsPdf(snapshot, ...monthly(), shareLink(snapshot))} />
     </div>
   </div>
   <div class="pdf-row">
@@ -77,7 +84,7 @@
     </div>
     <LayoutPicker use="onePage" />
     <div class="pdf-actions">
-      <PdfActions label="one page" run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot))} />
+      <PdfActions label="one page" {saves} run={() => onePagePdf(snapshot, ...onePage(), shareLink(snapshot))} />
     </div>
   </div>
   <div class="pdf-row">
@@ -87,7 +94,7 @@
     </div>
     <span></span>
     <div class="pdf-actions">
-      <PdfActions label="settings" keeps run={() => settingsPdf(snapshot, layout(picked.onePage), shareLink(snapshot))} />
+      <PdfActions label="settings" saves={calendar} run={() => settingsPdf(snapshot, layout(picked.onePage), shareLink(snapshot))} />
     </div>
   </div>
   <div class="options">
@@ -138,6 +145,7 @@
       <span class="noprint">
         <PdfActions
           label="PDF"
+          {saves}
           run={() => singleGridPdf(snapshot, month.start, month.end, month.grid.title, ...monthly(), shareLink(snapshot))}
         />
       </span>
