@@ -6,7 +6,7 @@ Django app in [`rectory-apps`](https://github.com/rectory-school/rectory-apps).
 
 ## Using it
 
-Use it online at **<https://rectory-school.github.io/calendar-generator/>**, or download
+Use it online at **<https://calendar.apps.rectoryschool.org/>**, or download
 [`calendar-generator.html`](https://github.com/rectory-school/calendar-generator/releases/latest/download/calendar-generator.html)
 from the latest release and open it in a browser (double-click it). That one file needs nothing else to run and can
 be copied anywhere.

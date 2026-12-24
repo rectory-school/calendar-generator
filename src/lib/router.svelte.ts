@@ -15,7 +15,7 @@ export function href(screen: Screen, calendar: Calendar): string {
 }
 
 /** A downloaded file's own address is no use to anyone else */
-const ONLINE = "https://rectory-school.github.io/calendar-generator/";
+const ONLINE = "https://calendar.apps.rectoryschool.org/";
 
 /** The full address of a calendar, to use outside this page */
 export function shareLink(calendar: Calendar): string {
