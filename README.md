@@ -53,7 +53,7 @@ npm run build   # → dist/index.html (everything inlined)
 | `src/lib/link.ts`, `router.svelte.ts` | The calendar in the address |
 | `src/views/` | Screens |
 
-Calendar PDFs end with a page of the calendar's settings and a link that reopens it, unless **Include
+Calendar PDFs end with a page of the calendar's settings (in two columns if one would run over) and a link that reopens it, unless **Include
 the settings page** is unchecked, a choice kept in the address. **Download settings** makes that page on its own. The link is always the
 PDF's subject, in the file's properties.
 

@@ -10,6 +10,7 @@ import { DocumentFonts, safeText, stringWidth } from "./fonts";
 import type { Layout } from "./layout";
 
 const MARGIN = 54;
+const GUTTER = 24;
 const SIZE = 10;
 const LEADING = 1.4;
 const REGULAR = "Helvetica";
@@ -70,6 +71,77 @@ function sections(cal: Calendar): [heading: string, lines: string[]][] {
   ];
 }
 
+export interface SettingsLine {
+  /** Counting from 0 */
+  page: number;
+  x: number;
+  /** The baseline */
+  y: number;
+  text: string;
+  font: StandardFontName;
+  size: number;
+  isLink?: boolean;
+}
+
+/** Places the text in the given number of columns, below a heading that spans the page */
+function inColumns(layout: Layout, cal: Calendar, columns: number): SettingsLine[] {
+  const fullWidth = layout.width - MARGIN * 2;
+  const columnWidth = (fullWidth - GUTTER * (columns - 1)) / columns;
+  const lines: SettingsLine[] = [];
+  const top = layout.height - MARGIN;
+  let page = 0;
+  let column = 0;
+  let columnTop = top;
+  let y = top;
+
+  const nextColumn = () => {
+    column++;
+    if (column === columns) {
+      column = 0;
+      page++;
+      columnTop = top;
+    }
+    y = columnTop;
+  };
+
+  /** Writes one line below the last */
+  const line = (text: string, font: StandardFontName = REGULAR, size = SIZE) => {
+    if (y - size * LEADING < MARGIN) nextColumn();
+    y -= size * LEADING;
+    const placed: SettingsLine = { page, x: MARGIN + column * (columnWidth + GUTTER), y, text, font, size };
+    lines.push(placed);
+    return placed;
+  };
+
+  const paragraph = (text: string, font: StandardFontName = REGULAR, size = SIZE, width = columnWidth) => {
+    for (const part of wrap(text, font, size, width)) line(part, font, size);
+  };
+
+  paragraph("Calendar settings", BOLD, 18, fullWidth);
+  y -= SIZE / 2;
+  const intro = "To change this calendar, open the link below. It opens the calendar as it was when this PDF was made.";
+  paragraph(intro, REGULAR, SIZE, fullWidth);
+  y -= SIZE / 2;
+  line(LINK_TEXT, BOLD, 12).isLink = true;
+  columnTop = y - SIZE;
+
+  for (const [heading, texts] of sections(cal)) {
+    y -= SIZE;
+    // Keep a heading with at least its first line
+    if (y - SIZE * LEADING * 2 < MARGIN) nextColumn();
+    line(heading, BOLD);
+    for (const text of texts.length ? texts : ["None"]) paragraph(text || "None");
+  }
+
+  return lines;
+}
+
+/** One column if that fits on a page, otherwise two */
+export function arrangeSettings(layout: Layout, cal: Calendar): SettingsLine[] {
+  const single = inColumns(layout, cal, 1);
+  return single.every((l) => l.page === 0) ? single : inColumns(layout, cal, 2);
+}
+
 /** Adds the page (or pages, for a long calendar), the same size as the rest of the document */
 export async function addSettingsPages(
   doc: PDFDocument,
@@ -78,43 +150,16 @@ export async function addSettingsPages(
   link: string,
 ): Promise<void> {
   const fonts = await new DocumentFonts(doc).load([REGULAR, BOLD]);
-  const width = layout.width - MARGIN * 2;
-
-  let page = doc.addPage([layout.width, layout.height]);
-  let y = layout.height - MARGIN;
-
-  /** Writes one line below the last, returning its baseline */
-  const line = (text: string, font: StandardFontName = REGULAR, size = SIZE, color = rgb(0, 0, 0)) => {
-    if (y - size * LEADING < MARGIN) {
-      page = doc.addPage([layout.width, layout.height]);
-      y = layout.height - MARGIN;
-    }
-    y -= size * LEADING;
-    page.drawText(text, { x: MARGIN, y, size, font: fonts(font), color });
-    return y;
-  };
-
-  const paragraph = (text: string, font: StandardFontName = REGULAR, size = SIZE) => {
-    for (const part of wrap(text, font, size, width)) line(part, font, size);
-  };
-
-  paragraph("Calendar settings", BOLD, 18);
-  y -= SIZE / 2;
-  paragraph("To change this calendar, open the link below. It opens the calendar as it was when this PDF was made.");
-  y -= SIZE / 2;
-
   const blue = rgb(0.04, 0.36, 0.68);
-  const size = 12;
-  const baseline = line(LINK_TEXT, BOLD, size, blue);
-  const right = MARGIN + stringWidth(LINK_TEXT, BOLD, size);
-  page.drawLine({ start: { x: MARGIN, y: baseline - 2 }, end: { x: right, y: baseline - 2 }, thickness: 0.75, color: blue });
-  addLink(doc, page, [MARGIN, baseline - 3, right, baseline + size], link);
+  const pages: PDFPage[] = [];
 
-  for (const [heading, lines] of sections(cal)) {
-    y -= SIZE;
-    // Keep a heading with at least its first line
-    if (y - SIZE * LEADING * 2 < MARGIN) y = 0;
-    line(heading, BOLD);
-    for (const text of lines.length ? lines : ["None"]) paragraph(text || "None");
+  for (const { page: index, x, y, text, font, size, isLink } of arrangeSettings(layout, cal)) {
+    const page = (pages[index] ??= doc.addPage([layout.width, layout.height]));
+    page.drawText(text, { x, y, size, font: fonts(font), color: isLink ? blue : rgb(0, 0, 0) });
+    if (isLink) {
+      const right = x + stringWidth(text, font, size);
+      page.drawLine({ start: { x, y: y - 2 }, end: { x: right, y: y - 2 }, thickness: 0.75, color: blue });
+      addLink(doc, page, [x, y - 3, right, y + size], link);
+    }
   }
 }
