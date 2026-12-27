@@ -83,8 +83,11 @@ export interface SettingsLine {
   isLink?: boolean;
 }
 
-/** Places the text in the given number of columns, below a heading that spans the page */
-function inColumns(layout: Layout, cal: Calendar, columns: number): SettingsLine[] {
+/**
+ * Places the text in the given number of columns, below a heading that spans the page. With
+ * `keepTogether`, a section that fits in a column isn't split between two.
+ */
+function inColumns(layout: Layout, cal: Calendar, columns: number, keepTogether = false): SettingsLine[] {
   const fullWidth = layout.width - MARGIN * 2;
   const columnWidth = (fullWidth - GUTTER * (columns - 1)) / columns;
   const lines: SettingsLine[] = [];
@@ -126,20 +129,30 @@ function inColumns(layout: Layout, cal: Calendar, columns: number): SettingsLine
   columnTop = y - SIZE;
 
   for (const [heading, texts] of sections(cal)) {
+    const body = (texts.length ? texts : ["None"]).flatMap((t) => wrap(t || "None", REGULAR, SIZE, columnWidth));
+    const height = (body.length + 1) * SIZE * LEADING;
+    const nextTop = column + 1 < columns ? columnTop : top;
+    // Otherwise, keep a heading with at least its first line
+    const needed = keepTogether && height <= nextTop - MARGIN ? height : SIZE * LEADING * 2;
+
     y -= SIZE;
-    // Keep a heading with at least its first line
-    if (y - SIZE * LEADING * 2 < MARGIN) nextColumn();
+    if (y - needed < MARGIN) nextColumn();
     line(heading, BOLD);
-    for (const text of texts.length ? texts : ["None"]) paragraph(text || "None");
+    for (const text of body) line(text);
   }
 
   return lines;
 }
 
-/** One column if that fits on a page, otherwise two */
+const pageCount = (lines: SettingsLine[]) => lines[lines.length - 1].page + 1;
+
+/** One column if that fits on a page, otherwise two, with sections kept whole if that costs no page */
 export function arrangeSettings(layout: Layout, cal: Calendar): SettingsLine[] {
   const single = inColumns(layout, cal, 1);
-  return single.every((l) => l.page === 0) ? single : inColumns(layout, cal, 2);
+  if (pageCount(single) === 1) return single;
+  const together = inColumns(layout, cal, 2, true);
+  const flowed = inColumns(layout, cal, 2);
+  return pageCount(together) <= pageCount(flowed) ? together : flowed;
 }
 
 /** Adds the page (or pages, for a long calendar), the same size as the rest of the document */

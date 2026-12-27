@@ -54,6 +54,13 @@ describe("arrangeSettings", () => {
     expect(pages(lines)).toBe(1);
   });
 
+  it("starts a section in the next column rather than split it", () => {
+    const lines = arrangeSettings(layout(792, 612), calendar(20));
+    const from = lines.findIndex((l) => l.text === "Labels");
+    expect(new Set(lines.slice(from).map((l) => l.x)).size).toBe(1);
+    expect(lines[from].x).toBeGreaterThan(lines[0].x);
+  });
+
   it("keeps every line inside the margins of a long calendar", () => {
     const lines = arrangeSettings(layout(792, 612), calendar(200));
     expect(pages(lines)).toBeGreaterThan(1);
